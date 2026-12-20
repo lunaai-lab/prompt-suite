@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -83,6 +84,7 @@ class AnchorSigningTests(unittest.TestCase):
         anchor.clear_anchor()
         self.assertEqual(anchor.anchor_config(), {})
 
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "ssh-keygen not installed")
     def test_ssh_sign_and_verify_round_trip(self) -> None:
         key = self.root / "id_ed25519"
         subprocess.run(["ssh-keygen", "-t", "ed25519", "-N", "", "-f", str(key), "-q"], check=True)
