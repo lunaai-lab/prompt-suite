@@ -22,8 +22,8 @@ class TestBuildCommand(unittest.TestCase):
             [*base, "install", "--installer", "auto", "--dry-run", "--force", "--only", "telemetry,shield"],
         )
         self.assertEqual(
-            jobs.build_command("upgrade", {"source": "github", "version": "v1.2.3", "repo": "lunaai-lab/prompt-suite", "apply": True, "installer": "uv"}),
-            [*base, "upgrade", "--github", "v1.2.3", "--repo", "lunaai-lab/prompt-suite", "--installer", "uv", "--apply"],
+            jobs.build_command("upgrade", {"source": "github", "version": "v1.2.3", "repo": "lunacloud-ai-dev/prompt-suite", "apply": True, "installer": "uv"}),
+            [*base, "upgrade", "--github", "v1.2.3", "--repo", "lunacloud-ai-dev/prompt-suite", "--installer", "uv", "--apply"],
         )
         with mock.patch.dict("os.environ", {"PROMPTSUITE_REPO": "org/fork"}):
             self.assertEqual(

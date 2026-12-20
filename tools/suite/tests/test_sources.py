@@ -175,9 +175,9 @@ class TestSources(unittest.TestCase):
             release_meta = json.dumps({
                 "tag_name": "v1.8.0",
                 "assets": [
-                    {"name": "ignore.txt", "browser_download_url": "https://github.com/lunaai-lab/prompt-suite/releases/download/v1.8.0/ignore.txt"},
+                    {"name": "ignore.txt", "browser_download_url": "https://github.com/lunacloud-ai-dev/prompt-suite/releases/download/v1.8.0/ignore.txt"},
                     "bad",
-                    {"name": "promptsuite-1.8.0.tar.gz", "browser_download_url": "https://github.com/lunaai-lab/prompt-suite/releases/download/v1.8.0/promptsuite-1.8.0.tar.gz"},
+                    {"name": "promptsuite-1.8.0.tar.gz", "browser_download_url": "https://github.com/lunacloud-ai-dev/prompt-suite/releases/download/v1.8.0/promptsuite-1.8.0.tar.gz"},
                     {"name": "SHA256SUMS", "browser_download_url": "https://objects.githubusercontent.com/github-production-release-asset/SHA256SUMS"},
                 ],
             }).encode("utf-8")
@@ -230,7 +230,7 @@ class TestSources(unittest.TestCase):
                 "tag_name": "v1.0.0",
                 "assets": [
                     {"name": "promptsuite-1.0.0.tar.gz", "browser_download_url": "https://evil.example/a.tar.gz"},
-                    {"name": "SHA256SUMS", "browser_download_url": "https://github.com/lunaai-lab/prompt-suite/releases/download/v1.0.0/SHA256SUMS"},
+                    {"name": "SHA256SUMS", "browser_download_url": "https://github.com/lunacloud-ai-dev/prompt-suite/releases/download/v1.0.0/SHA256SUMS"},
                 ],
             }).encode("utf-8")
             with (

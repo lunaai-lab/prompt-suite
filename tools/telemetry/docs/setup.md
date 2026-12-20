@@ -33,8 +33,8 @@ SQLite version by Python source (typical versions; `python -m promptsuite_teleme
 - Distro Pythons link the system SQLite, so a distro row shows that release's SQLite. uv and python.org Pythons ship their own.
 
 1. Get the package, either:
-   - **Release:** download `promptsuite_telemetry-<suite-version>-py3-none-any.whl` from the [PromptSuite release](https://github.com/lunaai-lab/prompt-suite/releases/latest), or
-   - **Source:** `git clone https://github.com/lunaai-lab/prompt-suite.git` and use its `tools/telemetry/` folder.
+   - **Release:** download `promptsuite_telemetry-<suite-version>-py3-none-any.whl` from the [PromptSuite release](https://github.com/lunacloud-ai-dev/prompt-suite/releases/latest), or
+   - **Source:** `git clone https://github.com/lunacloud-ai-dev/prompt-suite.git` and use its `tools/telemetry/` folder.
 2. Install it as a command-line tool, with [uv](https://docs.astral.sh/uv/) (recommended) or pip:
 
    ```sh

@@ -25,7 +25,7 @@ from typing import Any
 
 from . import paths, registry
 
-DEFAULT_REPO = "lunaai-lab/prompt-suite"
+DEFAULT_REPO = "lunacloud-ai-dev/prompt-suite"
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _VERSION_ARG_RE = re.compile(r"^v?[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$")
 _SAFE_SEG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")

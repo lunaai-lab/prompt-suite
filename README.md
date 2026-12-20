@@ -1,16 +1,16 @@
 # PromptSuite
 
-[![CI](https://github.com/lunaai-lab/prompt-suite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lunaai-lab/prompt-suite/actions/workflows/ci.yml?query=branch%3Amain)
-[![Latest release](https://img.shields.io/endpoint?url=https%3A%2F%2Flunaai-lab.github.io%2Fprompt-suite%2Fbadges%2Frelease.json)](https://github.com/lunaai-lab/prompt-suite/releases/latest)
+[![CI](https://github.com/lunacloud-ai-dev/prompt-suite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lunacloud-ai-dev/prompt-suite/actions/workflows/ci.yml?query=branch%3Amain)
+[![Latest release](https://img.shields.io/endpoint?url=https%3A%2F%2Flunacloud-ai-dev.github.io%2Fprompt-suite%2Fbadges%2Frelease.json)](https://github.com/lunacloud-ai-dev/prompt-suite/releases/latest)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](tools/suite/pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Works with Claude Code | GitHub Copilot](https://img.shields.io/badge/works%20with-Claude%20Code%20%7C%20GitHub%20Copilot-8A2BE2)](#tools)
 [![Platforms: Linux | macOS | Windows](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](.github/workflows/ci.yml)
 [![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)](tools/suite/pyproject.toml)
 
-[Project website](https://lunaai-lab.github.io/prompt-suite/)
+[Project website](https://lunacloud-ai-dev.github.io/prompt-suite/)
 
-A local-first toolkit for **Claude Code** and **GitHub Copilot** (CLI and VS Code) designed to cut model costs, trim noisy context, standardize reusable prompts, prevent secret/PII leaks, and forecast and measure real token usage — running offline by default with zero external Python dependencies (with optional explicit opt-in network features such as `--github` / `--from https://...`, `telemetry anchor set --git`, and `compact ste on`). Every tool lives under [`tools/`](tools/), runs independently on Linux, macOS, and Windows, and ships together in each [PromptSuite release](https://github.com/lunaai-lab/prompt-suite/releases/latest).
+A local-first toolkit for **Claude Code** and **GitHub Copilot** (CLI and VS Code) designed to cut model costs, trim noisy context, standardize reusable prompts, prevent secret/PII leaks, and forecast and measure real token usage — running offline by default with zero external Python dependencies (with optional explicit opt-in network features such as `--github` / `--from https://...`, `telemetry anchor set --git`, and `compact ste on`). Every tool lives under [`tools/`](tools/), runs independently on Linux, macOS, and Windows, and ships together in each [PromptSuite release](https://github.com/lunacloud-ai-dev/prompt-suite/releases/latest).
 
 ## Install
 
@@ -151,7 +151,7 @@ Then unzip (Windows: `Expand-Archive .\promptsuite-<version>.zip .` or `tar -xf`
 Optional, build provenance (needs the GitHub CLI and access to the repository):
 
 ```sh
-gh attestation verify promptsuite-<version>.zip --repo lunaai-lab/prompt-suite
+gh attestation verify promptsuite-<version>.zip --repo lunacloud-ai-dev/prompt-suite
 ```
 
 GitHub stores attestations only for public repositories and organization-owned private ones. If this repository is private and user-owned, the release step that writes the attestation can silently produce none, and this command then reports that no attestation exists. In that case, rely on `SHA256SUMS` and the release notes.
@@ -217,4 +217,4 @@ python -m promptsuite_flightlog bundle --last -o evidence.zip && python -m promp
 
 ---
 
-See [`CHANGELOG.md`](CHANGELOG.md), [GitHub Releases](https://github.com/lunaai-lab/prompt-suite/releases/latest), and [`LICENSE`](LICENSE) (MIT).
+See [`CHANGELOG.md`](CHANGELOG.md), [GitHub Releases](https://github.com/lunacloud-ai-dev/prompt-suite/releases/latest), and [`LICENSE`](LICENSE) (MIT).
