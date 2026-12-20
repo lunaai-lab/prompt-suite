@@ -1,8 +1,9 @@
 """Claude Code Stop hook: run the repository's unit tests before Claude stops.
 
 Runs the repo-level guardrail tests (scripts/tests) and the unit tests of every
-tool under tools/<name>/tests, using the same stdlib unittest commands as
-CLAUDE.md. Output is printed only when something fails.
+tool under tools/<name>/tests. Uses pytest when it is installed and falls back
+to the stdlib unittest runner otherwise (pytest is optional, never required).
+Output is printed only when something fails.
 
 Exit codes (as used by Claude Code):
   0  tests passed, or this hook already continued once (stop_hook_active)
@@ -14,6 +15,7 @@ Stdlib only. Commands are passed as argument lists (no shell).
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -46,10 +48,22 @@ def suites() -> list[tuple[str, Path]]:
     return found
 
 
+def have_pytest() -> bool:
+    """True when pytest is importable by this interpreter."""
+    return importlib.util.find_spec("pytest") is not None
+
+
+def test_command(test_dir: str) -> list[str]:
+    """Use pytest when installed, else the stdlib unittest runner."""
+    if have_pytest():
+        return [sys.executable, "-m", "pytest", "-q", test_dir]
+    return [sys.executable, "-m", "unittest", "discover", "-s", test_dir]
+
+
 def run_suite(label: str, cwd: Path) -> tuple[bool, str]:
     """Run one suite. Returns (passed, combined output)."""
     test_dir = "scripts/tests" if label == "scripts" else "tests"
-    command = [sys.executable, "-m", "unittest", "discover", "-s", test_dir]
+    command = test_command(test_dir)
     try:
         result = subprocess.run(
             command,

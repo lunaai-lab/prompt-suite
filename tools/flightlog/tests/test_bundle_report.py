@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -78,6 +79,7 @@ class BundleReportTests(unittest.TestCase):
         anchor.write_anchor(push=False)
         return str(e1["event_id"]), str(afile)
 
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "ssh-keygen not installed")
     def test_full_signed_bundle_with_shield_correlation_and_verify(self) -> None:
         _, _ = self._seed_flights()
         self.shield_home.mkdir(parents=True, exist_ok=True)

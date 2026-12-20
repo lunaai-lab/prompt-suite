@@ -39,7 +39,7 @@ pip install -e '.[dev]' && ruff check . && mypy         # lint (ruff + mypy, con
 python ../_shared/sync.py --check                       # vendored copies match tools/_shared
 ```
 
-Claude Code Stop hook: `.claude/settings.json` runs `.claude/hooks/stop_tests.py` after every turn. It runs `scripts/tests` and every `tools/<name>/tests` suite with the commands above, prints output only on failure, and blocks the stop (exit 2) until they pass. It lets the stop through when `stop_hook_active` is set, so a persistent failure cannot loop. Tests that need external tools (e.g. `ssh-keygen` in flightlog) fail where those tools are missing.
+Claude Code Stop hook: `.claude/settings.json` runs `.claude/hooks/stop_tests.py` after every turn. It runs `scripts/tests` and every `tools/<name>/tests` suite with the commands above, prints output only on failure, and blocks the stop (exit 2) until they pass. It lets the stop through when `stop_hook_active` is set, so a persistent failure cannot loop. The hook uses pytest when it is installed and falls back to `unittest` otherwise. Tests that need an external tool skip when it is missing (e.g. the flightlog `ssh-keygen` tests) and still run in CI.
 
 Repo-level checks (run from the root):
 
