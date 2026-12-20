@@ -69,7 +69,7 @@ stays in the module changelogs.
 
 ### Fixed
 
-- **Copilot CLI on Windows with the sandbox on:** every hook failed with `CreateProcessSecurityEnvironment failed (HRESULT 0x80070002)`. Hooks started a launcher `.exe` that the sandbox could not find. They now run an absolute Python path, and `doctor` reports a hook whose interpreter is gone. The [Prompt Shield README](https://github.com/lunaai-lab/prompt-suite/blob/main/tools/shield/README.md#copilot-cli-sandbox-hook-failed-0x80070002) lists the sandbox paths to allow if it still fails.
+- **Copilot CLI on Windows with the sandbox on:** every hook failed with `CreateProcessSecurityEnvironment failed (HRESULT 0x80070002)`. Hooks started a launcher `.exe` that the sandbox could not find. They now run an absolute Python path, and `doctor` reports a hook whose interpreter is gone. The [Prompt Shield README](https://github.com/lunacloud-ai-dev/prompt-suite/blob/main/tools/shield/README.md#copilot-cli-sandbox-hook-failed-0x80070002) lists the sandbox paths to allow if it still fails.
 
 ### Changed
 
