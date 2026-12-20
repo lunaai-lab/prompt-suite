@@ -3,6 +3,6 @@
 # Install with: pip install --require-hashes -r .github/security/requirements-ci.txt
 uv==0.13.15
 ruff==0.17.7
-mypy==2.4.1
+mypy==2.5.0
 bandit==1.9.4
 pip-audit==2.10.1
