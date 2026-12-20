@@ -40,7 +40,7 @@ HOST_ALLOWLIST = {
     "docs.astral.sh",
     "json.schemastore.org",
     "www.w3.org",
-    "lunaai-lab.github.io",
+    "lunacloud-ai-dev.github.io",
     "localhost",
     "127.0.0.1",
 }
