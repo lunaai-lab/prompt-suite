@@ -1,3 +1,3 @@
 # uv alone, for the E2E jobs that run on Python 3.10 (the CI tools need 3.11+).
 # Compile: uv pip compile .github/security/requirements-uv.in --generate-hashes --python-version 3.10 -o .github/security/requirements-uv.txt
-uv==0.13.15
+uv==0.13.17
