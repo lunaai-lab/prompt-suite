@@ -1,0 +1,19 @@
+# Settings for the CodePicture PR diagram (.github/workflows/codepicture.yml).
+
+# Each tool is its own project folder. Without these, absolute imports such as
+# `from promptsuite_shield import rules` look third-party and their calls are not drawn.
+# Add new tools here.
+src_roots = [
+  "scripts",
+  "tools/compact",
+  "tools/estimate",
+  "tools/flightlog",
+  "tools/library",
+  "tools/shield",
+  "tools/suite",
+  "tools/telemetry",
+]
+
+# Changed tests otherwise fill the 40-node diagram and push affected callers out of it.
+# The comment's footer still lists the changed test files.
+exclude = ["**/tests/**", ".github/scripts/test_*.py"]

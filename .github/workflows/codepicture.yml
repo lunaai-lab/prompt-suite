@@ -1,0 +1,117 @@
+name: CodePicture
+
+# Posts one sticky comment per PR with a call-graph picture of the Python changes and a
+# link to the interactive HTML. `codepicture install-action` writes this file to
+# .github/workflows/codepicture.yml with CODEPICTURE_REF and CODEPICTURE_SHA256 set; when
+# copying it by hand, set both below (the hash is the wheel's line in the SHA256SUMS file
+# inside the release archive). Optionally add [tool.codepicture] to pyproject.toml.
+# Docs: https://github.com/lunacloud-ai-dev/code-picture#github-action
+on:
+  pull_request:
+    paths: ["**.py", "**.java", "**.cs", "**.rs"] # `*.py` would only match the repo root
+
+# Jobs widen this per job; nothing gets more than it needs.
+permissions: {}
+
+# Two quick pushes must not race to edit the comment.
+concurrency:
+  group: codepicture-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  picture:
+    # Reads the PR and draws the picture. Read-only token: the PR's code is only parsed,
+    # never imported or executed, but this job still gets no write access.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0 # base, head and their merge base are all parsed
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # actions/setup-python@v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install codepicture
+        # Everything is checked before it is installed: the release wheel against the SHA-256
+        # below, then the Java, C# and Rust parsers against the hash list inside that wheel.
+        # Runs outside the checkout, so no file of the pull request is picked up. For a
+        # Python-only repo, drop the last command (no dependencies then).
+        env:
+          CODEPICTURE_REF: "v0.13.0" # release tag of code-picture
+          CODEPICTURE_SHA256: "7e66c84baa19e3527209ab2e044ba0f7c5b948e6b5613b99f140b706867d9195" # its wheel
+        run: |
+          cd "$RUNNER_TEMP"
+          name="codepicture-${CODEPICTURE_REF#v}"
+          wheel="$name-py3-none-any.whl"
+          curl -fsSL --proto '=https' --retry 3 -o codepicture.zip \
+            "https://github.com/lunacloud-ai-dev/code-picture/releases/download/$CODEPICTURE_REF/$name.zip"
+          unzip -q -o -j codepicture.zip "$name/$wheel"
+          echo "$CODEPICTURE_SHA256  $wheel" | sha256sum --strict --check
+          unzip -q -o -j "$wheel" codepicture/assets/requirements-extras.txt
+          python -I -m pip install --no-index --no-deps "./$wheel"
+          python -I -m pip install --require-hashes --only-binary :all: --no-deps -r requirements-extras.txt
+      - name: Draw the HTML diagram
+        run: codepicture diff . --base "$BASE_SHA" --head "$HEAD_SHA" --format html --out build/codepicture
+      - name: Upload the HTML diagram
+        id: html
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
+        with:
+          path: build/codepicture/diff.html
+          archive: false
+          retention-days: 14
+      - name: Write the PR comment
+        env:
+          ARTIFACT_URL: ${{ steps.html.outputs.artifact-url }}
+        run: >-
+          codepicture diff . --base "$BASE_SHA" --head "$HEAD_SHA"
+          --format comment --artifact-url "$ARTIFACT_URL" --out build/comment
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact@v7.0.2
+        with:
+          name: codepicture-comment
+          path: build/comment/comment.md
+          retention-days: 1
+
+  comment:
+    # Posts or updates the one sticky comment. Runs no PR code: it only reads comment.md.
+    # Fork PRs get a read-only token on `pull_request`, so they get no comment.
+    needs: picture
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact@v8.0.2
+        with:
+          name: codepicture-comment
+          path: build/comment
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # actions/github-script@v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- codepicture -->';
+            const body = fs.readFileSync('build/comment/comment.md', 'utf8');
+            if (!body.startsWith(marker)) {
+              core.setFailed('comment.md does not start with the codepicture marker');
+              return;
+            }
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const sticky = comments.find(
+              (c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker),
+            );
+            if (sticky) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: sticky.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
