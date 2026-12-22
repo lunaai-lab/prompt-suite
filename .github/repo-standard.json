@@ -1,6 +1,8 @@
 {
   "is_template": false,
-  "extra_top_level": {},
+  "extra_top_level": {
+    ".codepicture.toml": "settings for the CodePicture PR diagram; the tool reads them only from the repository root"
+  },
   "extra_hosts": {},
   "redflag_exceptions": [],
   "secret_exceptions": {
