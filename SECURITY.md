@@ -10,7 +10,9 @@ The `security` job in `.github/workflows/ci.yml` must pass before `validate`:
 |---|---|---|
 | Workflow guard | `.github/scripts/check_workflows.py` | Actions not pinned to a full commit SHA, `pull_request_target`, workflows without `permissions:`, checkouts that keep credentials |
 | Red-flag scan | `.github/scripts/redflag_scan.py` | `eval`/`exec`, `pickle`/`marshal` loading, `os.system`/`os.popen`, `shell=True`, `ctypes`, base64 blobs, URLs to unlisted hosts, literal credential paths (`~/.ssh`, `~/.aws`, `.netrc`, `.env`) |
-| Guard tests | `.github/scripts/test_security_guards.py` | Regressions in both scripts above |
+| Secret scan | `.github/scripts/secret_scan.py` | Known credential formats in tracked files. Test folders with fake secrets are listed, with reasons, in `.github/repo-standard.json` |
+| Structure | `.github/scripts/check_structure.py` | Missing standard files, unlisted top-level folders, working documents in `docs/` |
+| Guard tests | `.github/scripts/test_*.py` | Regressions in the workflow guard, red-flag scan and secret scan |
 
 Every exception to the red-flag scan is an entry in `ALLOWLIST` in `redflag_scan.py`, with a reason. Adding one needs review.
 

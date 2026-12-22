@@ -100,7 +100,7 @@ Python tools run through `python -m promptsuite run <tool> <args>` (the same dis
 - Shield denies commands that start Claude Code or Copilot with permission prompts skipped (`skip_permissions: block`, the default). Set `warn` to ask instead. `promptsuite doctor` warns about the same settings in your files.
 - Shield also flags shell commands that run remote content through substitution or download-then-run, destructive `find -delete` and `rm -rf` variants, and writes to shell startup files, Git hooks and agent hook or settings files.
 - Remote installs pin each connection to a validated public IP and accept only wheel bundles. Mission Control refuses `..` source paths.
-- Run unreviewed code in the included dev container (`.devcontainer/`) or with `docker run --network none`. Full guide: [docs/security.md](docs/security.md).
+- Run unreviewed code in the included dev container (`.devcontainer/`) or with `docker run --network none`. Full guide: [SECURITY.md](SECURITY.md).
 
 ### VS Code support
 
