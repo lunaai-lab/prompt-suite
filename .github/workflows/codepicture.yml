@@ -2,8 +2,9 @@ name: CodePicture
 
 # Posts one sticky comment per PR with a call-graph picture of the Python changes and a
 # link to the interactive HTML. `codepicture install-action` writes this file to
-# .github/workflows/codepicture.yml with CODEPICTURE_REF set; when copying it by hand, set
-# CODEPICTURE_REF below. Optionally add [tool.codepicture] to pyproject.toml.
+# .github/workflows/codepicture.yml with CODEPICTURE_REF and CODEPICTURE_SHA256 set; when
+# copying it by hand, set both below (the hash is the wheel's line in the SHA256SUMS file
+# inside the release archive). Optionally add [tool.codepicture] to pyproject.toml.
 # Docs: https://github.com/lunacloud-ai-dev/code-picture#github-action
 on:
   pull_request:
@@ -38,12 +39,24 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install codepicture
-        # Pin a release tag that has `--format comment` (milestone 3 or later); a commit SHA
-        # is safer still. `[all]` adds the pinned tree-sitter parsers for Java and C#; drop it for
-        # Python-only repos (no dependencies then). pip fetches hatchling to build.
+        # Everything is checked before it is installed: the release wheel against the SHA-256
+        # below, then the Java, C# and Rust parsers against the hash list inside that wheel.
+        # Runs outside the checkout, so no file of the pull request is picked up. For a
+        # Python-only repo, drop the last command (no dependencies then).
         env:
-          CODEPICTURE_REF: "v0.12.2" # release tag or commit SHA of code-picture
-        run: python -m pip install "codepicture[all] @ git+https://github.com/lunacloud-ai-dev/code-picture@${CODEPICTURE_REF}"
+          CODEPICTURE_REF: "v0.13.0" # release tag of code-picture
+          CODEPICTURE_SHA256: "7e66c84baa19e3527209ab2e044ba0f7c5b948e6b5613b99f140b706867d9195" # its wheel
+        run: |
+          cd "$RUNNER_TEMP"
+          name="codepicture-${CODEPICTURE_REF#v}"
+          wheel="$name-py3-none-any.whl"
+          curl -fsSL --proto '=https' --retry 3 -o codepicture.zip \
+            "https://github.com/lunacloud-ai-dev/code-picture/releases/download/$CODEPICTURE_REF/$name.zip"
+          unzip -q -o -j codepicture.zip "$name/$wheel"
+          echo "$CODEPICTURE_SHA256  $wheel" | sha256sum --strict --check
+          unzip -q -o -j "$wheel" codepicture/assets/requirements-extras.txt
+          python -I -m pip install --no-index --no-deps "./$wheel"
+          python -I -m pip install --require-hashes --only-binary :all: --no-deps -r requirements-extras.txt
       - name: Draw the HTML diagram
         run: codepicture diff . --base "$BASE_SHA" --head "$HEAD_SHA" --format html --out build/codepicture
       - name: Upload the HTML diagram
