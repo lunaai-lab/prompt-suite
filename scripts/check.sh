@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -I .github/scripts/check_structure.py .
+python3 -I .github/scripts/check_site.py docs
 python3 -I .github/scripts/check_workflows.py .github/workflows
 python3 -I .github/scripts/redflag_scan.py .
 python3 -I .github/scripts/secret_scan.py .

@@ -160,6 +160,8 @@ jobs:
         env:
           REPO_IS_PRIVATE: ${{ github.event.repository.private }}
         run: python3 -I .github/scripts/check_structure.py .
+      - name: Site check (docs/ links and local files, nothing remote)
+        run: python3 -I .github/scripts/check_site.py docs
       - name: Workflow guard (SHA pins, permissions, persist-credentials)
         run: python3 -I .github/scripts/check_workflows.py .github/workflows
       - name: Red-flag scan (eval/exec, pickle, os.system, shell=True, ctypes, blobs, hosts, credential paths)

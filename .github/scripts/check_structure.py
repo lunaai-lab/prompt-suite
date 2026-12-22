@@ -45,6 +45,7 @@ PLACEHOLDERS = {
     "CLAUDE.md": "{{PROJECT_",
     "scripts/check.sh": "TEMPLATE-MARKER",
     "docs/index.html": "{{PROJECT_",
+    "docs/logo.svg": "{{PROJECT_",
 }
 DOCS_MARKDOWN = {"docs/whats-new.md"}  # read by the website build
 
