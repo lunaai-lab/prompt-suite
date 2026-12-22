@@ -12,6 +12,7 @@ PromptSuite is a local-first, stdlib-only (zero runtime dependencies) Python 3.1
 - Names: the suite is `promptsuite` (import `promptsuite`); each tool is `promptsuite-<tool>` (import `promptsuite_<tool>`, data `promptsuite-<tool>`, env `PROMPTSUITE_<TOOL>_*`, Copilot hook file `promptsuite_<tool>.json`). The GitHub repo name and the `tools/<name>/` folders keep their names.
 - One suite version in `VERSION`; tool package versions match it. Release notes: root `CHANGELOG.md` plus each tool's section.
 - Releases are automatic on merge to `main` after `validate` passes. Use Conventional Commits (`feat:`, `fix:`, `feat!:`) so the version bump is right. `release.yml` rewrites `VERSION` and every `__version__`; don't bump them by hand unless releasing a manual version.
+- Layout follows `lunacloud-repo-template`: `docs/` is the website only; plans, decision records and AI files go in `private_docs/` (public here, so nothing confidential). Files listed as managed there are changed there; deviations are listed with reasons in `.github/repo-standard.json`.
 - `feat:`/`fix:` PRs should add a user-facing entry to `docs/whats-new.md` (a reminder workflow flags it otherwise).
 
 ## Architecture
@@ -44,6 +45,7 @@ Claude Code Stop hook: `.claude/settings.json` runs `.claude/hooks/stop_tests.py
 Repo-level checks (run from the root):
 
 ```sh
+bash scripts/check.sh                                   # all guards and unit tests below
 python -m unittest discover -s scripts/tests -v         # installer + managed-client guardrails
 python scripts/tests/e2e_install.py                     # install, run hooks, uninstall
 python3 -I .github/scripts/redflag_scan.py .

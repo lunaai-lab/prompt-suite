@@ -22,8 +22,14 @@ CHECKOUT = re.compile(r"^\s*-?\s*uses:\s*actions/checkout@")
 PERSIST_OFF = re.compile(r"persist-credentials:\s*false\b")
 TOP_PERMISSIONS = re.compile(r"^permissions:", re.MULTILINE)
 WORKFLOW_CALL = re.compile(r"^\s+workflow_call:", re.MULTILINE)
-TRIGGER = re.compile(r"^\s+(push|pull_request|pull_request_target|schedule|workflow_dispatch|merge_group):", re.MULTILINE)
-PRT = re.compile(r"^\s*pull_request_target\s*:|\[\s*pull_request_target\s*\]|-\s*pull_request_target\s*$", re.MULTILINE)
+TRIGGER = re.compile(
+    r"^\s+(push|pull_request|pull_request_target|schedule|workflow_dispatch|merge_group):",
+    re.MULTILINE,
+)
+PRT = re.compile(
+    r"^\s*pull_request_target\s*:|\[\s*pull_request_target\s*\]|-\s*pull_request_target\s*$",
+    re.MULTILINE,
+)
 
 
 def _indent(line: str) -> int:
@@ -77,7 +83,9 @@ def check_file(path: Path) -> list[str]:
         if CHECKOUT.match(line):
             block = _step_block(lines, number - 1)
             if not any(PERSIST_OFF.search(b) for b in block):
-                problems.append(f"{rel}:{number}: actions/checkout without `persist-credentials: false`")
+                problems.append(
+                    f"{rel}:{number}: actions/checkout without `persist-credentials: false`"
+                )
     return problems
 
 

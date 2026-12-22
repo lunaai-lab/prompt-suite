@@ -1,0 +1,22 @@
+{
+  "is_template": false,
+  "extra_top_level": {},
+  "extra_hosts": {},
+  "redflag_exceptions": [],
+  "secret_exceptions": {
+    "templates/ai-pr-gate/scripts/ci/tests/": "fake secrets that test the gate's scanner",
+    "tools/compact/tests/": "fake secrets that test redaction",
+    "tools/shield/tests/": "fake secrets that test Shield's detection rules",
+    "tools/telemetry/tests/": "fake secrets that test redaction"
+  },
+  "managed_exceptions": {
+    ".github/workflows/ci.yml": "per-tool jobs, installer matrix and a site rendered from the release; still ends in validate",
+    ".github/workflows/release.yml": "installed clients need the .tar.gz and SHA256SUMS for `upgrade --github`; zip-only waits for a client that accepts the zip alone",
+    ".github/workflows/pages.yml": "the pages job in ci.yml renders the site with release data",
+    ".github/workflows/codeql.yml": "CodeQL runs through default setup",
+    ".github/scripts/codeql_plan.py": "only used by codeql.yml",
+    ".github/scripts/pack-release.sh": "only used by the template's release.yml",
+    ".github/scripts/plan-release.sh": "only used by the template's release.yml",
+    ".github/scripts/redflag_scan.py": "also scans templates/ and keeps its reviewed allowlist"
+  }
+}
