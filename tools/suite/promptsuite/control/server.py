@@ -8,6 +8,7 @@ server answers 405 to every write and never issues a session.
 
 from __future__ import annotations
 
+import contextlib
 import hmac
 import json
 import secrets
@@ -118,6 +119,7 @@ class ControlServer(ThreadingHTTPServer):
 class ControlHandler(BaseHTTPRequestHandler):
     server: ControlServer
     timeout = REQUEST_TIMEOUT_SECONDS
+    _body_read = False
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -159,6 +161,15 @@ class ControlHandler(BaseHTTPRequestHandler):
         self.end_headers()
         if not head_only and body:
             self.wfile.write(body)
+        self._discard_body()
+
+    def _discard_body(self) -> None:
+        """Read a small unread request body. Closing with unread data can reset the connection and lose the reply."""
+        length = self.headers.get("Content-Length") or ""
+        if not self._body_read and length.isdecimal() and 0 < int(length) <= MAX_BODY:
+            self._body_read = True
+            with contextlib.suppress(OSError):
+                self.rfile.read(int(length))
 
     def _json(self, status: int, obj: Any, *, head_only: bool = False, cookie: str | None = None) -> None:
         self._write_response(
@@ -324,6 +335,7 @@ class ControlHandler(BaseHTTPRequestHandler):
         if length < 0 or length > MAX_BODY:
             self._json(413, {"error": "request body too large"})
             return None
+        self._body_read = True
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
         except ValueError:

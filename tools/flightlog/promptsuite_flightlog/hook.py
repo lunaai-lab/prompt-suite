@@ -55,6 +55,7 @@ def _save_state(state: dict[str, Any]) -> None:
 def _record_gap_marker(context: str, detail: str) -> None:
     try:
         config.ensure_dirs()
+        detail, _ = redact.scrub_text(detail)
         with filelock.locked(_state_lock_path()):
             st = _load_state()
             st["pending_gap"] = {"at": config.now_iso(), "context": context, "detail": detail[:240]}
@@ -214,13 +215,21 @@ def _record_git_checkpoint(
     snap = gitinfo.git_checkpoint(cwd, include_diff=bool(limits["capture_diffs"]))
     snap["stage"] = stage
     snap["event"] = stage
+    prepared, redactions, truncated = redact.prepare_payload(
+        snap, max_bytes=limits["max_payload_bytes"], salt=config.get_salt()
+    )
     ledger.append_event(
         flight_id=flight_id,
         client=client,
         kind="git_checkpoint",
         actor="system",
-        meta={"repo": snap.get("repo"), "branch": snap.get("branch")},
-        payload=snap,
+        meta={
+            "repo": snap["repo"],
+            "branch": snap["branch"],
+            "redactions": redactions + int(snap.get("diff_redactions") or 0),
+            "truncated": truncated or bool(snap.get("diff_truncated")),
+        },
+        payload=prepared,
         cfg=cfg,
     )
 

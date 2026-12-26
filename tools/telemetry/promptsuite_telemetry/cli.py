@@ -7,6 +7,7 @@ import sys
 from typing import Any
 
 from .launcher import copilot_hook_entry, exec_hook, localize
+from .safe_print import safe_print as print
 
 _PY, _CL = exec_hook("promptsuite_telemetry", "claude")
 _, _CP = exec_hook("promptsuite_telemetry", "copilot")

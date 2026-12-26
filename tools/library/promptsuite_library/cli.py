@@ -12,6 +12,8 @@ from typing import Any
 from . import __version__, clipboard, config, engine, store, sync
 from .launcher import localize
 from .model import serialize_template
+from .safe_print import one_line
+from .safe_print import safe_print as print
 
 
 def _print_info(as_json: bool = False) -> int:
@@ -79,7 +81,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
         print(f"{'ID':<18} {'Scope':<8} {'Tok':>4}  {'Tags':<22} Description")
         for t in filtered:
             tags_s = ",".join(t.tags)
-            print(f"{t.id:<18} {t.scope:<8} {engine.estimate_tokens(t.body):>4}  {tags_s:<22} {t.description}")
+            print(one_line(f"{t.id:<18} {t.scope:<8} {engine.estimate_tokens(t.body):>4}  {tags_s:<22} {t.description}"))
     for path, err in errs:
         print(f"warning: could not parse {path}: {err}", file=sys.stderr)
     return 0
@@ -93,10 +95,10 @@ def _cmd_show(args: argparse.Namespace) -> int:
     if args.raw:
         sys.stdout.write(serialize_template(tpl))
         return 0
-    print(f"id:          {tpl.id} ({tpl.scope}, v{tpl.version}, ~{engine.estimate_tokens(tpl.body)} tokens)")
-    print(f"title:       {tpl.title}")
-    print(f"description: {tpl.description}")
-    print(f"tags:        {', '.join(tpl.tags) or '(none)'}")
+    print(one_line(f"id:          {tpl.id} ({tpl.scope}, v{tpl.version}, ~{engine.estimate_tokens(tpl.body)} tokens)"))
+    print(one_line(f"title:       {tpl.title}"))
+    print(one_line(f"description: {tpl.description}"))
+    print(one_line(f"tags:        {', '.join(tpl.tags) or '(none)'}"))
     print(f"source:      {tpl.source}")
     if tpl.vars:
         print("vars:")
@@ -109,7 +111,7 @@ def _cmd_show(args: argparse.Namespace) -> int:
             if spec.description:
                 flags.append(spec.description)
             suffix = f" ({', '.join(flags)})" if flags else ""
-            print(f"  - {vname}{suffix}")
+            print(one_line(f"  - {vname}{suffix}"))
     print("\n---\n" + tpl.body.rstrip())
     return 0
 
@@ -251,7 +253,7 @@ def _cmd_lint(args: argparse.Namespace) -> int:
         print(f"Lint OK: {len(templates)} template(s) checked, 0 issues.")
     else:
         for i in issues:
-            print(f"{i.severity.upper()} [{i.code}] {i.template_id} ({i.source}): {i.message}")
+            print(one_line(f"{i.severity.upper()} [{i.code}] {i.template_id} ({i.source}): {i.message}"))
 
     has_errors = any(i.severity == "error" for i in issues)
     has_warnings = any(i.severity == "warning" for i in issues)

@@ -6,6 +6,8 @@ import html
 import json
 from typing import Any
 
+from .safe_print import visible
+
 
 def _as_dict(val: Any) -> dict[str, Any]:
     return val if isinstance(val, dict) else {}
@@ -229,7 +231,7 @@ def render_markdown(
             )
         lines.append("")
 
-    return "\n".join(lines)
+    return visible("\n".join(lines))
 
 
 _HTML_CSS = """
@@ -262,7 +264,7 @@ details summary { cursor:pointer; color:var(--muted); font-size:12px; }
 
 
 def _esc(val: Any) -> str:
-    return html.escape(str(val), quote=True)
+    return html.escape(visible(str(val)), quote=True)
 
 
 def render_html(

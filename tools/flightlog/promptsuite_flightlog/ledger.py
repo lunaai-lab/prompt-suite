@@ -15,10 +15,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from . import config, filelock
+from . import config, filelock, redact
 
 GENESIS = "0" * 64
 RECORD_VERSION = 1
+NOTE_MAX_BYTES = 16384
 _SEG_RE = re.compile(r"^seg-(\d{6})\.jsonl$")
 
 _INDEX_SCHEMA = """
@@ -759,7 +760,7 @@ def append_event(
 
     pins = load_pins()
     pinned_flights = set(pins["flights"].keys())
-    clean_meta = dict(meta or {})
+    clean_meta = redact.scrub_meta(meta or {})
     clean_meta.setdefault("username", config.username())
     clean_meta.setdefault("hostname", config.hostname())
     clean_payload = dict(payload or {})
@@ -810,8 +811,15 @@ def append_event(
         return rec
 
 
+def note_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Redact text the user typed for a mark or pin. Kept with every preset, because they asked to store it."""
+    return redact.prepare_payload(payload, max_bytes=NOTE_MAX_BYTES, salt=config.get_salt())[0]
+
+
 def pin_flight(flight_id: str, *, reason: str = "", tag: str | None = None) -> dict[str, Any]:
     """Pin a flight (and optional tag) for legal hold / retention immunity."""
+    payload = note_payload({"flight_id": flight_id, "reason": reason, "tag": tag})
+    reason = redact.scrub_text(reason)[0]
     pins = load_pins()
     entry = pins["flights"].get(flight_id, {"tags": []})
     tags = list(entry.get("tags") or [])
@@ -832,7 +840,7 @@ def pin_flight(flight_id: str, *, reason: str = "", tag: str | None = None) -> d
         kind="pin_added",
         actor="user",
         meta=meta,
-        payload={"flight_id": flight_id, "reason": reason, "tag": tag},
+        payload=payload,
     )
     return {"flight_id": flight_id, "pinned": True, "seq": rec["seq"], "tags": tags}
 

@@ -140,8 +140,14 @@ def _scrub_value(val: Any) -> tuple[Any, int]:
         total = 0
         for k, v in val.items():
             cleaned, cnt = _scrub_value(v)
-            out[str(k)] = cleaned
-            total += cnt
+            if isinstance(v, str) and not cnt and scrub_text(f"{k}={v}")[1] > scrub_text(str(k))[1]:
+                cleaned, cnt = "[REDACTED]", 1  # the key names a secret, e.g. {"password": "..."}
+            key, key_cnt = scrub_text(str(k))
+            unique, n = key, 2
+            while unique in out:  # two keys can be the same after redaction; keep both values
+                unique, n = f"{key} ({n})", n + 1
+            out[unique] = cleaned
+            total += cnt + key_cnt
         return out, total
     return val, 0
 
@@ -190,6 +196,12 @@ def _shrink_payload(obj: dict[str, Any], max_bytes: int) -> tuple[dict[str, Any]
     if truncated:
         out["truncated"] = True
     return out, truncated
+
+
+def scrub_meta(meta: dict[str, Any]) -> dict[str, Any]:
+    """`meta` with secrets removed, e.g. from a branch or tool name."""
+    cleaned: dict[str, Any] = _scrub_value(meta)[0]
+    return cleaned
 
 
 def prepare_payload(

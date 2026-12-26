@@ -96,5 +96,6 @@ def run(stdin=None, stdout=None):
                 conn.close()
     except Exception:  # noqa: BLE001 - a status line must never show a traceback
         out = ""
-    print(out, file=stdout)
+    from .safe_print import one_line
+    print(one_line(out), file=stdout)
     return 0

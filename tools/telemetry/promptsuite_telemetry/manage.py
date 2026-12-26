@@ -4,8 +4,10 @@ from __future__ import annotations
 import io
 import json
 import os
+import sys
 
 from . import db
+from .safe_print import one_line, visible
 
 # ---- show ---------------------------------------------------------------
 
@@ -63,7 +65,7 @@ def format_detail(d: dict) -> str:
     if d["feedback_score"] is not None:
         lines.append(f"rating   {d['feedback_score']}/5 {d['feedback_note'] or ''}".rstrip())
     if d["prompt_preview"]:
-        lines.append(f"preview  {d['prompt_preview']}")
+        lines.append(one_line(f"preview  {d['prompt_preview']}"))
     rows = [[c["ts"] and c["ts"][11:23], c["model"], "sub" if c["is_subagent"] else "main",
              c["input_tokens"], c["output_tokens"], c["cache_read_tokens"], c["cache_write_tokens"],
              c["tool_uses"], c["status"]] for c in d["calls"]]
@@ -174,7 +176,8 @@ def write_export(cols, rows, fmt="csv", output=None) -> int:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(buf.getvalue())
     else:
-        print(buf.getvalue(), end="")
+        text = buf.getvalue()  # piped data stays exact; only a terminal needs protecting
+        sys.stdout.write(visible(text) if sys.stdout.isatty() else text)
     return len(rows)
 
 

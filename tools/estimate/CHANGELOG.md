@@ -7,6 +7,8 @@ All notable changes to `tools/estimate/` (`promptsuite-estimate`) are recorded h
 ### Security
 
 - Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them. `init --apply` also rewrites our old `statusLine`.
+- `calculate --diff` and `--staged` run `git diff` with file system monitors, hooks, filters, external diff and text conversion programs switched off, so a repository's own Git config cannot start a program. Submodules are not entered.
+- Text output writes control characters as text (for example `\x1b`), so a stored value cannot control the terminal.
 - The database file is created as 0600 on POSIX before SQLite opens it.
 
 ### Documentation

@@ -17,6 +17,8 @@ from . import __version__, anchor, config, ledger, report
 BUNDLE_VERSION = 1
 MAX_BUNDLE_MEMBERS = 2000
 MAX_BUNDLE_BYTES = 200 * 1024 * 1024
+# Members a manifest cannot list: itself and its signature.
+_UNLISTED_MEMBERS = {"manifest.json", "manifest.json.sig"}
 
 
 class BundleError(RuntimeError):
@@ -327,6 +329,8 @@ def _safe_zip_members(zf: zipfile.ZipFile) -> dict[str, bytes]:
             raise BundleError(f"unsafe symlink in bundle: {name!r}")
         if info.is_dir():
             continue
+        if name in members:
+            raise BundleError(f"duplicate bundle member: {name!r}")
         chunks: list[bytes] = []
         with zf.open(info, "r") as src:
             while True:
@@ -378,6 +382,9 @@ def verify_bundle(
             problems.append(f"manifest lists missing file: {rel}")
         elif _sha256_bytes(data) != expected_hex:
             problems.append(f"file checksum mismatch: {rel}")
+
+    for rel in sorted(members.keys() - file_hashes.keys() - _UNLISTED_MEMBERS):
+        problems.append(f"file not listed in manifest: {rel}")
 
     proof_by_seq: dict[int, dict[str, Any]] = {}
     proof_raw = members.get("chain_proof.jsonl", b"").decode("utf-8", "replace")

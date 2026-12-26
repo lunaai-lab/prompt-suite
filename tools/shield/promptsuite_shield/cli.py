@@ -11,6 +11,8 @@ from typing import Any
 
 from . import __version__, clipboard, config, hook, install, rules, scan, store
 from .launcher import dead_interpreters, localize
+from .safe_print import one_line
+from .safe_print import safe_print as print
 
 
 def _bool_arg(val: str) -> bool:
@@ -413,10 +415,10 @@ def _cmd_stats(args: argparse.Namespace) -> int:
         return 0
     print(f"{args.by.upper():24s} {'TOTAL':>6s} {'BLOCK':>6s} {'ASK':>6s} {'DENY':>6s} {'OVERRIDE':>8s}")
     for row in summary["rows"]:
-        print(
+        print(one_line(
             f"{row['key']:24s} {row['total']:6d} {row['block']:6d} "
             f"{row['ask']:6d} {row['deny']:6d} {row['override']:8d}"
-        )
+        ))
     return 0
 
 
@@ -429,11 +431,11 @@ def _cmd_tail(args: argparse.Namespace) -> int:
         print("No events recorded.")
         return 0
     for ev in events:
-        print(
+        print(one_line(
             f"{ev.get('ts', '')} [{ev.get('client', '')}/{ev.get('surface', '')}] "
             f"{ev.get('action', '').upper():8s} {ev.get('rule_id', '')} "
             f"fp={ev.get('fingerprint', '')} repo={ev.get('repo', '')}"
-        )
+        ))
     return 0
 
 

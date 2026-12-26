@@ -7,7 +7,8 @@ Local-first, tamper-evident AI flight recorder ("black box") for **Claude Code**
 - **Session & turn lifecycle:** `SessionStart`/`sessionStart`, `UserPromptSubmit`/`userPromptSubmitted`, `Stop`/`StopFailure`/`agentStop`/`errorOccurred`, `SubagentStart`/`SubagentStop`, `SessionEnd`/`sessionEnd`, plus Claude assistant transcript responses and stop reasons.
 - **Tool execution & workspace proof-of-work:** `PreToolUse`/`preToolUse`, `PostToolUse`/`PostToolUseFailure`/`postToolUse`, local git checkpoints (branch, `HEAD` SHA, dirty state, `diff --stat`, optional scrubbed diff in `forensic` preset), and before/after SHA-256 hashes of files modified by write/edit tools. Hashing stays inside the repository root: a file that resolves outside it (also through a symlink) is recorded with `outside_workspace` and no hash.
 - **Pilot annotations & recorder transparency:** manual `mark`/`note` incident annotations plus `recording_started`, `recording_paused`, `recording_resumed`, `recorder_gap`, `segment_seal`, `pin_added`, and `retention_prune` events inside the same hash chain.
-- **Zero raw secrets persisted:** secrets and strict PII are scrubbed to `[REDACTED]` on ingest while committing to a keyed pre-redaction `raw_hmac`.
+- **Secrets are redacted before storage:** known secret formats and strict PII become `[REDACTED]` on ingest, also in file names, branch names, dictionary keys and your own marks and pins. A keyed `raw_hmac` commits to the text before redaction.
+- **Safe in untrusted repositories:** Git runs without the hooks, filters and diff programs that a repository's config can name. Files that use a Git filter, such as Git LFS, can show as changed.
 
 ## Quick start
 
