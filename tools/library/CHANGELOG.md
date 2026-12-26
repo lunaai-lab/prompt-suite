@@ -7,6 +7,7 @@ All notable changes to `tools/library/` are documented here under the unified Pr
 ### Security
 
 - Hints name a command that does not import Python files from the current folder (`-E -P`).
+- Text output writes control characters as text (for example `\x1b`), so a stored value cannot control the terminal. `render` and `show --raw` print the template as is.
 
 ### Documentation
 

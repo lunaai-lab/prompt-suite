@@ -7,6 +7,7 @@ All notable changes to `tools/suite/` are documented here under the unified Prom
 ### Security
 
 - Tool commands, `/promptsuite`, pip calls and Mission Control jobs start Python with `-E -P`, so nothing is imported from the current folder. `status` and `doctor` report hooks in the old form as outdated.
+- Text output writes control characters as text (for example `\x1b`), so a stored value cannot control the terminal. Mission Control's terminal view does the same.
 - Remote HTTPS installs pin each connection to a validated public IP (IPv4 and IPv6 literals and DNS names), and fall back to the next validated IP when one fails. Non-public answers are refused.
 - Remote bundles must contain wheels. `.tar.gz` source distributions are accepted only from local folders.
 - Warnings on stderr when `PROMPTSUITE_REPO` selects a non-default release repository, and when a download's `SHA256SUMS` comes from the archive's own host without `--sha256`.
@@ -19,6 +20,7 @@ All notable changes to `tools/suite/` are documented here under the unified Prom
 
 ### Fixed
 
+- Mission Control reads the body of a request it refuses, so the reply is not lost on Windows.
 - `on` and `off` help text now lists every tool they switch (telemetry, compact, shield, estimate); library stays manual.
 
 ### Added

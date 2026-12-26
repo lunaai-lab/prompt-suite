@@ -5,12 +5,14 @@ import time
 from . import copilot, db, insights
 from .budget import tokens
 from .launcher import localize
+from .safe_print import one_line
+from .safe_print import safe_print as print
 
 NOTE = "Tokens are input + output + cache reads + cache writes. Copilot also reports its own AI units."
 
 
 def _table(headers, rows):
-    rows = [["" if v is None else str(v) for v in r] for r in rows]
+    rows = [["" if v is None else one_line(str(v)) for v in r] for r in rows]
     widths = [max(len(h), *(len(r[i]) for r in rows)) if rows else len(h) for i, h in enumerate(headers)]
     lines = ["  ".join(h.ljust(w) for h, w in zip(headers, widths))]
     lines += ["  ".join(v.ljust(w) for v, w in zip(r, widths)) for r in rows]

@@ -10,6 +10,15 @@ improvements" when there are none. Add a curated section for a `feat:` or
 `fix:` change when the commit title is not clear to a user. Technical detail
 stays in the module changelogs.
 
+## 6.7.7 - 2026-12-26
+
+### Fixed
+
+- **Security: opening an untrusted repository is safer.** Flightlog, `estimate calculate --diff` and `shield scan --staged` no longer start programs that a repository's Git config names. Files that use a Git filter, such as Git LFS, can show as changed in Flightlog.
+- **Flightlog redacts more.** Tool inputs with a field such as `password`, and secrets in file names, branch names, dictionary keys, marks and pins, are now removed before storage. Older records are not rewritten: they still verify, and may still hold such text.
+- **`verify-bundle` is stricter.** It fails when an evidence bundle holds a file that its manifest does not list.
+- **Terminal output is safer.** All tools show control characters in stored text as plain text.
+
 ## 6.7.6 - 2026-12-26
 
 ### Fixed

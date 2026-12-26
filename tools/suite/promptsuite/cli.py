@@ -13,6 +13,7 @@ from .control import data as control_data
 from .control import page as control_page
 from .control import server as control_server
 from .control import tui as control_tui
+from .safe_print import safe_print as print
 
 
 def utf8_stdio() -> None:

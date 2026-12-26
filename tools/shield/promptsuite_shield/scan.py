@@ -9,7 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import __version__, rules
+from . import __version__, rules, safe_git
+from .safe_print import one_line
 
 _SKIP_DIRS = {
     ".git",
@@ -98,12 +99,17 @@ def parse_staged_diff(diff_text: str) -> list[tuple[str, int, str]]:
 
 def scan_staged(cfg: dict[str, Any], *, cwd: str | None = None) -> tuple[list[rules.Finding], int]:
     """Scan added lines in git's staged index (`git diff --cached -U0`)."""
+    base = safe_git.command(cwd)
+    if base is None:
+        raise RuntimeError("cannot run git safely here: git is missing, or its config could not be read or switched off")
     proc = subprocess.run(
-        ["git", "diff", "--cached", "-U0", "--no-color"],
-        cwd=cwd,
+        [*base, "diff", *safe_git.DIFF_FLAGS, "--cached", "-U0", "--no-color"],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
+        env=safe_git.environment(),
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "git diff --cached failed")
@@ -138,7 +144,7 @@ def format_text(findings: list[rules.Finding]) -> str:
     lines = []
     for f in findings:
         loc = f"{f.path}:{f.line}:{f.column}" if f.path else f"stdin:{f.line}:{f.column}"
-        lines.append(f"{loc} [{f.severity.upper()}] {f.rule_id} ({f.label}) fp={f.fingerprint} - {f.description}")
+        lines.append(one_line(f"{loc} [{f.severity.upper()}] {f.rule_id} ({f.label}) fp={f.fingerprint} - {f.description}"))
     return "\n".join(lines)
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import re
 import tempfile
@@ -117,6 +118,17 @@ class TestUnlockAndWrites(unittest.TestCase):
             s, _, b = request(srv, "POST", "/api/jobs", body=body, origin=True, headers=hdr)
             self.assertEqual(s, 202)
             self.assertEqual(json.loads(b)["job"]["action"], "on")
+
+    def test_refused_request_body_is_read_before_closing(self) -> None:
+        handler = object.__new__(server.ControlHandler)
+        for length, left in (("4", b"rest"), ("0", b"bodyrest"), ("x", b"bodyrest"), (str(server.MAX_BODY + 1), b"bodyrest")):
+            with self.subTest(length=length):
+                handler._body_read = False
+                handler.headers = {"Content-Length": length}  # type: ignore[assignment]
+                handler.rfile = io.BytesIO(b"bodyrest")
+                handler._discard_body()
+                handler._discard_body()  # a second call reads nothing more
+                self.assertEqual(handler.rfile.read(), left)
 
     def test_unlock_failures_burn_the_code(self) -> None:
         with tempfile.TemporaryDirectory() as td, running_server(Path(td), "locked") as srv:

@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import redact
+from . import redact, safe_git
 
 
 def _read_text(path: Path) -> str | None:
@@ -75,16 +75,17 @@ def read_git_meta(cwd: str | None) -> dict[str, Any]:
     return {"repo_root": None, "repo": Path(cwd).resolve().name, "branch": None, "head": None}
 
 
-def _run_git(repo_root: str, args: list[str], *, runner: Any = subprocess.run) -> str | None:
+def _run_git(base: list[str], args: list[str], *, runner: Any = subprocess.run) -> str | None:
     try:
         proc = runner(
-            ["git", "-C", repo_root, *args],
+            [*base, *args],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
             timeout=2,
             check=False,
+            env=safe_git.environment(),
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -113,24 +114,28 @@ def git_checkpoint(
     root = meta["repo_root"]
     if not root:
         return snap
+    base = safe_git.command(root, runner=runner, timeout=2)
+    if base is None:
+        return snap
 
-    status_out = _run_git(root, ["status", "--porcelain"], runner=runner)
+    status_out = _run_git(base, ["status", "--porcelain", *safe_git.STATUS_FLAGS], runner=runner)
     if status_out is not None:
         lines = [ln for ln in status_out.splitlines() if ln.strip()]
         snap["dirty"] = bool(lines)
         snap["changed_files"] = [ln[3:].strip() for ln in lines[:50]]
 
-    stat_out = _run_git(root, ["diff", "--stat", "HEAD"], runner=runner)
+    diff = ["diff", *safe_git.DIFF_FLAGS]
+    stat_out = _run_git(base, [*diff, "--stat", "HEAD"], runner=runner)
     if stat_out is None:
-        stat_out = _run_git(root, ["diff", "--stat"], runner=runner)
+        stat_out = _run_git(base, [*diff, "--stat"], runner=runner)
     if stat_out:
         scrubbed_stat, _ = redact.scrub_text(stat_out.strip())
         snap["diff_stat"] = scrubbed_stat[:2000]
 
     if include_diff:
-        diff_out = _run_git(root, ["diff", "--no-color", "HEAD"], runner=runner)
+        diff_out = _run_git(base, [*diff, "--no-color", "HEAD"], runner=runner)
         if diff_out is None:
-            diff_out = _run_git(root, ["diff", "--no-color"], runner=runner)
+            diff_out = _run_git(base, [*diff, "--no-color"], runner=runner)
         if diff_out:
             scrubbed, redactions = redact.scrub_text(diff_out)
             encoded = scrubbed.encode("utf-8", "replace")

@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import tokens
+from . import safe_git, tokens
 
 MAX_FILE_BYTES = 256 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024
@@ -92,10 +92,14 @@ def glob_paths(root: Path, pattern: str) -> list[str]:
 
 def git_diff(root: Path, *, staged: bool) -> str:
     """Return `git diff` (or staged diff) text; empty when git is unavailable."""
-    cmd = ["git", "diff", "--no-color"] + (["--staged"] if staged else [])
+    base = safe_git.command(str(root))
+    if base is None:
+        return ""
+    cmd = [*base, "diff", *safe_git.DIFF_FLAGS, "--no-color"] + (["--staged"] if staged else [])
     try:
         proc = subprocess.run(
-            cmd, cwd=str(root), capture_output=True, text=True, timeout=10, check=False
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=10, check=False, env=safe_git.environment(),
         )
     except (OSError, subprocess.SubprocessError):
         return ""

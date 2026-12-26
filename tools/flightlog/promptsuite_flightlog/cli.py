@@ -13,6 +13,8 @@ from typing import Any
 
 from . import __version__, anchor, bundle, config, hook, install, ledger, report
 from .launcher import dead_interpreters, localize
+from .safe_print import one_line
+from .safe_print import safe_print as print
 
 MIN_PYTHON = (3, 10)
 
@@ -269,11 +271,11 @@ def _cmd_flights(args: argparse.Namespace) -> int:
     print(f"{'Flight':<16} {'Client':<13} {'Repo':<18} {'Events':>6} {'Errs':>5} {'Pin':<3} {'Ended'}")
     for r in rows:
         pin = "yes" if r["pinned"] else "-"
-        print(
+        print(one_line(
             f"{str(r['flight_id'])[:15]:<16} {str(r['client'])[:12]:<13} "
             f"{str(r['repo'] or '-')[:17]:<18} {r['event_count']:>6} {r['error_count']:>5} "
             f"{pin:<3} {r['ended_at']}"
-        )
+        ))
     return 0
 
 
@@ -290,7 +292,7 @@ def _cmd_timeline(args: argparse.Namespace) -> int:
         print(f"No events for flight {fid}.")
         return 0
     for rec in events:
-        print(f"#{rec['seq']:<5} {rec['ts']} {rec['kind']:<18} {rec['actor']:<10} {rec['chain_hash'][:12]}")
+        print(one_line(f"#{rec['seq']:<5} {rec['ts']} {rec['kind']:<18} {rec['actor']:<10} {rec['chain_hash'][:12]}"))
     return 0
 
 
@@ -302,8 +304,8 @@ def _cmd_show(args: argparse.Namespace) -> int:
     if args.json:
         _out_json(rec)
         return 0
-    print(f"seq={rec['seq']} id={rec['event_id']} flight={rec['flight_id']} ts={rec['ts']}")
-    print(f"client={rec['client']} kind={rec['kind']} actor={rec['actor']}")
+    print(one_line(f"seq={rec['seq']} id={rec['event_id']} flight={rec['flight_id']} ts={rec['ts']}"))
+    print(one_line(f"client={rec['client']} kind={rec['kind']} actor={rec['actor']}"))
     print(f"payload_hash={rec['payload_hash']}")
     print(f"event_hash={rec['event_hash']}")
     print(f"chain_hash={rec['chain_hash']}")
@@ -321,7 +323,7 @@ def _cmd_search(args: argparse.Namespace) -> int:
         print("No matching events.")
         return 0
     for r in rows:
-        print(f"#{r['seq']:<5} {r['ts']} [{r['kind']}] {r['flight_id']}: {r['summary']}")
+        print(one_line(f"#{r['seq']:<5} {r['ts']} [{r['kind']}] {r['flight_id']}: {r['summary']}"))
     return 0
 
 
@@ -337,7 +339,7 @@ def _cmd_files(args: argparse.Namespace) -> int:
     for r in rows:
         b = str(r["before_sha256"] or "-")[:12]
         a = str(r["after_sha256"] or "-")[:12]
-        print(f"#{r['seq']:<5} {r['ts']} {r['tool_name'] or '-':<8} {r['path']} ({b} -> {a})")
+        print(one_line(f"#{r['seq']:<5} {r['ts']} {r['tool_name'] or '-':<8} {r['path']} ({b} -> {a})"))
     return 0
 
 
@@ -375,7 +377,7 @@ def _cmd_mark(args: argparse.Namespace) -> int:
         kind="mark",
         actor="user",
         meta=meta,
-        payload={"message": args.message, "severity": args.severity, "tag": args.tag},
+        payload=ledger.note_payload({"message": args.message, "severity": args.severity, "tag": args.tag}),
     )
     if args.json:
         _out_json(rec)

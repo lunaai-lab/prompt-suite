@@ -107,6 +107,14 @@ On POSIX, `scripts/install.py` prints a warning after an install when PromptSuit
 The `ai-pr-gate` job in `ci.yml` runs the supply-chain checks from `templates/ai-pr-gate`: secrets, new dependencies, and workflow pins. It is advisory for now, so it does not block `validate`. It becomes required once it has run green on several PRs.
 
 
+## Untrusted repositories and records
+
+- **Git calls:** Flightlog checkpoints, `estimate calculate --diff` or `--staged` and `shield scan --staged` go through `tools/_shared/safe_git.py`. It switches off file system monitors, hooks, clean and process filters, external diff and text conversion programs, submodule checks and fetching of missing objects. If the config cannot be read, or a filter name cannot be switched off, Git is not run: Flightlog records the checkpoint without status, Estimate counts no diff, and the Shield scan stops with an error.
+- **Side effect:** files that use a Git filter, such as Git LFS, are compared without it, so an unchanged file can show as changed.
+- **Not covered:** Git commands you run yourself, including through Compact, and `anchor set --git`, which uses your own anchor repository.
+- **Terminal output:** the tools print control characters and text-direction marks as visible text (`tools/_shared/safe_print.py`). Commands whose purpose is to pass content on do not: Compact `run`, `raw` and `text`, Library `render` and `show --raw`, Shield `redact`, and piped Telemetry `export`.
+- **Evidence bundles:** `verify-bundle` reports files that the manifest does not list and duplicate names.
+
 ## Runtime hardening
 
 - **Shield command rules:** quoted and `${HOME}` targets for `rm -rf` and `chmod -R 777`; `cmd_remote_exec_subshell` for remote content run through substitution or download-then-run; `cmd_destructive_delete` for `find -delete` on root, home or the working folder, and inline Python `shutil.rmtree`.

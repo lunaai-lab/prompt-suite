@@ -15,6 +15,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from ..safe_print import one_line
 from . import activity, data, jobs
 
 SCREENS = ("Status", "Activity", "Actions", "Config", "Job")
@@ -202,7 +203,7 @@ class Tui:
             footer.append(self.message)
         keep = max(height - len(footer), 3)
         out = lines[:keep] + footer
-        return [line[: max(width - 1, 1)] for line in out][:height]
+        return [one_line(line)[: max(width - 1, 1)] for line in out][:height]
 
     def _screen_status(self, width: int) -> list[str]:
         if self.payload is None:

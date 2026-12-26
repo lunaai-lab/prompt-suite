@@ -15,6 +15,8 @@ from typing import Any
 from . import __version__, clipboard, config, hook, install, runner, store
 from . import text as text_mod
 from .launcher import dead_interpreters, localize
+from .safe_print import one_line
+from .safe_print import safe_print as print
 from .tokens import format_tokens
 
 
@@ -294,7 +296,7 @@ def _cmd_raw(args: argparse.Namespace) -> int:
             print("No saved failure outputs.")
             return 0
         for item in items:
-            print(f"{item['id']}  exit={item['exit_code']}  {item['bytes']}B  {item['command']}")
+            print(one_line(f"{item['id']}  exit={item['exit_code']}  {item['bytes']}B  {item['command']}"))
         return 0
     found = store.read_raw_failure(args.raw_id)
     if found is None:
@@ -458,11 +460,11 @@ def _cmd_stats(args: argparse.Namespace) -> int:
         print()
         print(f"{'Group':<22} {'Runs':>6} {'In':>8} {'Out':>8} {'Saved':>8} {'Pct':>6}")
         for g in data["groups"]:
-            print(
+            print(one_line(
                 f"{g['key']:<22} {g['runs']:>6} {format_tokens(g['tokens_in']):>8} "
                 f"{format_tokens(g['tokens_out']):>8} {format_tokens(g['tokens_saved']):>8} "
                 f"{g['pct_saved']:>5.1f}%"
-            )
+            ))
     return 0
 
 
@@ -483,10 +485,10 @@ def _cmd_tail(args: argparse.Namespace) -> int:
         extra = f" exit={r['exit_code']}" if r["exit_code"] is not None else ""
         if r["raw_id"]:
             extra += f" raw={r['raw_id']}"
-        print(
+        print(one_line(
             f"{ts}  {r['surface']:<5} {r['command']:<14} "
             f"~{format_tokens(tin)}->{format_tokens(tout)} (-{pct:.0f}%) [{r['repo']}]{extra}"
-        )
+        ))
     return 0
 
 

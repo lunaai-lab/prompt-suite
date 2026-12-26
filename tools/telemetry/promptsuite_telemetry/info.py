@@ -14,6 +14,7 @@ import sys
 
 from . import __version__, db, install, integrity, settings
 from .launcher import localize
+from .safe_print import safe_print as print
 
 
 def schema_version() -> int | None:

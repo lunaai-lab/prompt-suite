@@ -10,6 +10,8 @@ from typing import Any
 
 from . import __version__, config, discover, forecast, hook, install, store
 from .launcher import dead_interpreters, localize
+from .safe_print import one_line
+from .safe_print import safe_print as print
 
 MIN_PYTHON = (3, 10)
 
@@ -103,7 +105,7 @@ def _cmd_context(args: argparse.Namespace) -> int:
         for h, items in result.items():
             print(f"{h}: {forecast.fmt(totals[h])} always-on tokens ({100 * totals[h] / cfg['context_window']:.1f}% of window)")
             for item in sorted(items, key=lambda i: -i["tokens"]):
-                print(f"  {item['tokens']:>7}  {item['kind']:<12} {item['name']}")
+                print(one_line(f"  {item['tokens']:>7}  {item['kind']:<12} {item['name']}"))
     if over:
         print(f"BREACH: always-on context {worst} > --max-tokens {args.max_tokens}", file=sys.stderr)
     return 1 if over else 0
@@ -117,7 +119,7 @@ def _cmd_accuracy(args: argparse.Namespace) -> int:
         print("No finished estimates in this window.")
     else:
         for r in rows:
-            print(f"{r['group']:<20} n={r['n']:<4} mean|err|={r['mean_abs_err_pct']}% median={r['median_err_pct']}% output-in-range={r['output_in_range_pct']}%")
+            print(one_line(f"{r['group']:<20} n={r['n']:<4} mean|err|={r['mean_abs_err_pct']}% median={r['median_err_pct']}% output-in-range={r['output_in_range_pct']}%"))
     return 0
 
 
@@ -133,7 +135,7 @@ def _cmd_calibration(args: argparse.Namespace) -> int:
         print("No calibration yet (defaults in use: token factor 1.0).")
     else:
         for r in rows:
-            print(f"{r['scope']:<24} n={r['n']:<4} token_factor={r['token_factor']:.3f} output p20/p50/p80={r['out_p20']:.2f}/{r['out_p50']:.2f}/{r['out_p80']:.2f}")
+            print(one_line(f"{r['scope']:<24} n={r['n']:<4} token_factor={r['token_factor']:.3f} output p20/p50/p80={r['out_p20']:.2f}/{r['out_p50']:.2f}/{r['out_p80']:.2f}"))
     return 0
 
 
@@ -156,7 +158,7 @@ def _cmd_tail(args: argparse.Namespace) -> int:
         return 0
     for r in rows:
         act = r["act_out"] if r["act_out"] is not None else "-"
-        print(f"{r['ts']} {r['host']:<7} {r['repo']} {r['task']}/{r['effort']} pred_turn={r['pred_turn']} act_out={act} err={r['err_pct']} [{r['status']}]")
+        print(one_line(f"{r['ts']} {r['host']:<7} {r['repo']} {r['task']}/{r['effort']} pred_turn={r['pred_turn']} act_out={act} err={r['err_pct']} [{r['status']}]"))
     return 0
 
 
