@@ -91,7 +91,7 @@ class InstallError(Exception):
 def find_source(explicit: str | None, here: Path | None = None) -> Path:
     """The directory holding tools/<name> folders or promptsuite_*.whl files."""
     here = here or Path(__file__).resolve().parent
-    candidates = [Path(explicit).resolve()] if explicit else [here.parent / "tools", here, here.parent]
+    candidates = [Path(os.path.abspath(explicit))] if explicit else [here.parent / "tools", here, here.parent]
     for cand in candidates:
         if cand.is_dir() and (_has_tool_dirs(cand) or any(cand.glob("promptsuite_*.whl"))):
             return cand
