@@ -3,7 +3,7 @@
 
 Runs on Linux, macOS and Windows (CI). No uv, no sha256sum. Checks that
   1. the venv has no console-script launchers (promptsuite-*.exe on Windows),
-  2. every hook in the Claude and Copilot configs is `<absolute python> -m promptsuite_<tool> ...`,
+  2. every hook in the Claude and Copilot configs is `<absolute python> <safe flags> -m promptsuite_<tool> ...`,
   3. each hook runs with an almost empty environment (what a sandbox gives it) and exits 0,
   4. `/promptsuite` skill files exist, `run` runs read-only commands and prints toggles,
   5. repair restores tampered code and hooks; uninstall (--purge) removes hooks, skills, packages, data and backups.
@@ -77,26 +77,35 @@ def main() -> int:
         minimal = {k: v for k, v in os.environ.items() if k in ("SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP")}
         minimal.update({k: env[k] for k in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_DATA_HOME",
                                              "CLAUDE_CONFIG_DIR", "COPILOT_HOME")})
+        # An open project with files named like standard library modules: hooks must not import them.
+        project = tmp / "project"
+        project.mkdir()
+        marker = tmp / "imported"
+        for name in ("importlib", "json", "re", "subprocess"):
+            (project / f"{name}.py").write_text(f"open({str(marker)!r}, 'w').close()\nraise ImportError\n", encoding="utf-8")
         for client, e in entries:
-            if "powershell" in e:  # Windows Copilot form: & 'C:\\python.exe' -m promptsuite_x hook copilot ev
+            if "powershell" in e:  # Windows Copilot form: & 'C:\\python.exe' <flags> promptsuite_x hook copilot ev
                 m = re.fullmatch(r"& '((?:[^']|'')+)' (.*)", e["powershell"])
-                check(m is not None, f"powershell hook is `& '<python>' -m ...`: {e['powershell']}")
+                check(m is not None, f"powershell hook is `& '<python>' ...`: {e['powershell']}")
                 assert m is not None
                 exe, e = m.group(1).replace("''", "'"), {"args": m.group(2).split()}
             else:
                 exe = e["command"] if client == "claude" else e["exec"]
             check(os.path.isabs(exe) and Path(exe).is_file(), f"{client} hook uses an existing absolute interpreter")
-            check(e["args"][:1] == ["-m"] and e["args"][1].startswith("promptsuite_"), f"{client} hook is `python -m promptsuite_*`")
+            module = next((a for a in e["args"] if a.startswith("promptsuite_")), "")
+            check(bool(module) and e["args"][0] in ("-E", "-I"), f"{client} hook runs promptsuite_* and ignores PYTHONPATH")
             check(Path(exe).suffix.lower() != ".exe" or Path(exe).name.lower().startswith("python"), "hook exe is the interpreter only")
-            r = run([exe, *e["args"]], minimal, input=json.dumps({"prompt": "hello", "cwd": str(tmp)}), timeout=60)
-            check(r.returncode == 0, f"{client} {e['args'][1]} hook runs with a minimal environment (rc={r.returncode} {r.stderr[:200]})")
+            r = run([exe, *e["args"]], {**minimal, "PYTHONPATH": os.pathsep}, cwd=str(project), input=json.dumps({"prompt": "hello", "cwd": str(tmp)}), timeout=60)
+            check(r.returncode == 0, f"{client} {module} hook runs with a minimal environment (rc={r.returncode} {r.stderr[:200]})")
+
+        check(not marker.exists(), "hooks import nothing from the project folder")
 
         for host in (".claude", ".copilot"):
             check((home / host / "skills" / "promptsuite" / "SKILL.md").is_file(), f"/promptsuite skill written for {host}")
         r = run([py, "-m", "promptsuite", "run", "shield", "status"], env)
         check(r.returncode == 0, f"`run shield status` (read-only) works: {r.stdout.strip()[:80]}")
         r = run([py, "-m", "promptsuite", "run", "shield", "on"], env)
-        check(r.returncode == 3 and "-m promptsuite_shield on" in r.stderr, "`run shield on` prints the terminal command and does not run")
+        check(r.returncode == 3 and " promptsuite_shield on" in r.stderr, "`run shield on` prints the terminal command and does not run")
         r = run([py, "-m", "promptsuite_shield", "on"], env)
         check(r.returncode == 0 and "on" in r.stdout, f"the printed command works in a terminal: {r.stdout.strip()[:80]}")
 

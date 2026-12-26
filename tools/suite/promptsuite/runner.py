@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from . import registry
-from .launcher import localize, py_cmd
+from .launcher import localize, module_argv, py_cmd
 
 # `/promptsuite install ...` is not offered: the slash command runs unattended in a chat.
 _BLOCKED_SUITE_COMMANDS = {"install", "upgrade", "uninstall", "control"}
@@ -103,7 +103,7 @@ def run_tool(tool: str | None, args: list[str]) -> int:
               f"    {terminal_command(module, args)}", file=sys.stderr)
         return 3
     try:
-        return subprocess.run([sys.executable, "-m", module, *args], check=False).returncode
+        return subprocess.run(module_argv(module, *args), check=False).returncode
     except OSError as exc:
         print(f"promptsuite run: {exc}", file=sys.stderr)
         return 127

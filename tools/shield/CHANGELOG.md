@@ -6,6 +6,7 @@ All notable changes to `tools/shield/` (`promptsuite-shield`) are recorded here 
 
 ### Security
 
+- Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them.
 - `cmd_remote_exec_subshell` (`CMD_REMOTE_EXEC`) catches `bash -c "$(curl …)"`, `sh <(curl …)`, `eval "$(curl …)"` and download-then-run chains.
 - `cmd_destructive_delete` (`CMD_DELETE`) catches `find <root|home|cwd> … -delete` and inline Python `shutil.rmtree`.
 - `cmd_remote_exec_subshell`, `cmd_destructive_delete`, `cmd_rm_rf_root` and `cmd_chmod_777_root` also match quoted targets and `${HOME}`.

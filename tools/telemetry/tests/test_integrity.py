@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import sys
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
@@ -164,7 +165,7 @@ class IntegrityTests(DataCase):
         cmd = popen.call_args[0][0]
         self.assertIsInstance(cmd, list)
         self.assertFalse(popen.call_args[1].get("shell", False))
-        self.assertEqual(cmd[1:3], ["-m", "promptsuite_telemetry.anchor_push"])
+        self.assertIn("promptsuite_telemetry.anchor_push", cmd[2:5])
         self.assertTrue(manage and entry)
 
     def test_git_publish_handles_shell_metachar_repo_and_logs_error(self):
@@ -183,7 +184,10 @@ class IntegrityTests(DataCase):
             sp.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
             sp.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
             (repo / integrity.ANCHOR_NAME).write_text('{"seq":1,"head":"abc"}\n', encoding="utf-8")
-            with mock.patch.dict(os.environ, {"PROMPTSUITE_TELEMETRY_HOME": str(home), "TEST_PWN": str(pwn)}):
+            # The tests run from a source tree, which the real command refuses to import from.
+            source_argv = mock.patch.object(integrity, "module_argv", lambda *args: [sys.executable, "-m", *args])
+            env = {"PROMPTSUITE_TELEMETRY_HOME": str(home), "TEST_PWN": str(pwn)}
+            with mock.patch.dict(os.environ, env), source_argv:
                 integrity._git_publish(str(repo), {"seq": 1, "head": "abc"})
                 deadline = time.monotonic() + 5.0
                 log = Path(db.error_log_path())

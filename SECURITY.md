@@ -71,6 +71,20 @@ To run tests, copy the repository into a throwaway volume instead of mounting it
 - Release archives come with a `SHA256SUMS` file. The installer checks the archive against `SHA256SUMS`. That check proves the archive matches the release's checksum file, not who built it: both come from the same release.
 - The release also runs `actions/attest-build-provenance`. GitHub stores that attestation only for public or organization-owned repositories, so the repository's move to the `lunacloud-ai-dev` organization and its public visibility mean new releases should have one. Releases made before the move may not. When it exists, `gh attestation verify <archive> --repo lunacloud-ai-dev/prompt-suite` checks the builder (needs the GitHub CLI and repository access). Until then, verify the checksum and check the release's source commit yourself.
 
+## How hooks start Python
+
+Hooks, the status line, the `/promptsuite` command and background jobs start in the project folder you have open. `python -m` puts that folder first on the module path, so PromptSuite never uses it on its own:
+
+| Python | Command | Why |
+|---|---|---|
+| 3.11+ | `<python> -E -P -m <module>` | `-P` leaves the current folder out; `-E` ignores `PYTHONPATH` and other `PYTHON*` variables |
+| 3.10, virtual environment | `<python> -I -m <module>` | No `-P` in 3.10. `-I` also hides per-user packages, which a virtual environment does not need |
+| 3.10, per-user packages | `<python> -E <package>/safe_run.py <module>` | Small script that removes its own folder from the path, then runs the module |
+
+- Releases up to 6.7.5 used a plain `-m`. `python -m promptsuite doctor` and `status` report such hooks as outdated, and `python -m promptsuite init --apply` rewrites them.
+- When you type a command yourself in a folder you do not trust, add the flags: `python -E -P -m promptsuite status`. Or run it from another folder.
+- On Python 3.10 with per-user packages, remove hooks before you remove the packages (the installer does both). Python exits with code 2 when `safe_run.py` is missing, and Claude Code treats that as "block".
+
 ## Agent permissions
 
 - Shield's `cmd_skip_permissions` rule denies (default) or confirms (`skip_permissions: warn`) a shell command that starts an agent with permission prompts skipped.

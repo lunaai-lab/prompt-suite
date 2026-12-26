@@ -60,6 +60,6 @@ test ! -e "$HOME/.copilot/prompts/pl-code-review.prompt.md"
 test -f "$HOME/.claude/skills/pl-my-check/SKILL.md"
 
 un_out="$(python -m promptsuite_library uninstall --purge --yes)"
-grep -q 'python -m pip uninstall promptsuite-library' <<<"$un_out"
+grep -q -- '-m pip uninstall promptsuite-library' <<<"$un_out"
 test ! -e "$XDG_DATA_HOME/promptsuite-library"
 echo "e2e OK"

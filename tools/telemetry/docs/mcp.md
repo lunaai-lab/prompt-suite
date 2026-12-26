@@ -3,8 +3,10 @@
 `python -m promptsuite_telemetry mcp` speaks MCP over stdio and reads the same local database. Register it in your MCP client as a command server, for example:
 
 ```json
-{ "mcpServers": { "promptsuite-telemetry": { "command": "/abs/path/to/python", "args": ["-m", "promptsuite_telemetry", "mcp"] } } }
+{ "mcpServers": { "promptsuite-telemetry": { "command": "/abs/path/to/python", "args": ["-E", "-P", "-m", "promptsuite_telemetry", "mcp"] } } }
 ```
+
+`-E -P` keep the folder the client starts in off the module path. On Python 3.10 use `"-I"` in their place (virtual environment installs). An entry you added before 6.7.6 has to be changed by hand.
 
 | Tool | Returns |
 | --- | --- |

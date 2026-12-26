@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from promptsuite import paths, registry
+from promptsuite import launcher, paths, registry
 
 
 class EnvSandboxMixin:
@@ -147,7 +147,7 @@ class TestRegistry(unittest.TestCase, EnvSandboxMixin):
         with mock.patch("importlib.util.find_spec", return_value=fake_spec), mock.patch("subprocess.run", return_value=fake_proc) as run:
             res = registry.probe_cli("promptsuite-telemetry")
             self.assertEqual(res, {"installed": True, "path": "/site/promptsuite_telemetry/__init__.py", "version": "1.7.0"})
-            self.assertEqual(run.call_args.args[0][1:], ["-m", "promptsuite_telemetry", "--version"])  # no console script
+            self.assertEqual(run.call_args.args[0], launcher.module_argv("promptsuite_telemetry", "--version"))  # no console script
 
         with mock.patch("importlib.util.find_spec", return_value=fake_spec), mock.patch("subprocess.run", side_effect=OSError("fail")):
             res2 = registry.probe_cli("telemetry")
@@ -223,10 +223,10 @@ class TestRegistry(unittest.TestCase, EnvSandboxMixin):
                     "hooks": {
                         "UserPromptSubmit": [
                             "bad",
-                            {"hooks": [{"command": "python3", "args": ["-m", "promptsuite_telemetry", "hook", "claude"]}]},
-                            {"hooks": [{"command": "python3 -m promptsuite_compact hook claude"}]},
+                            {"hooks": [{"command": "python3", "args": launcher.module_args("promptsuite_telemetry", "hook", "claude")}]},
+                            {"hooks": [{"command": launcher.shell_join(launcher.module_argv("promptsuite_compact", "hook", "claude"))}]},
                         ],
-                        "PreToolUse": [{"hooks": [{"command": "python3", "args": ["-m", "promptsuite_compact", "hook", "claude"]}]}],
+                        "PreToolUse": [{"hooks": [{"command": "python3", "args": launcher.module_args("promptsuite_compact", "hook", "claude")}]}],
                     },
                 }),
                 encoding="utf-8",
@@ -235,9 +235,9 @@ class TestRegistry(unittest.TestCase, EnvSandboxMixin):
             (root / "copilot" / "hooks" / "promptsuite_telemetry.json").write_text(
                 json.dumps({
                     "hooks": {
-                        "userPromptSubmitted": [{"exec": "python3", "args": ["-m", "promptsuite_telemetry", "hook", "copilot", "userPromptSubmitted"]}],
-                        "agentStop": [{"exec": "python3", "args": ["-m", "promptsuite_telemetry", "hook", "copilot", "agentStop"]}],
-                        "sessionEnd": [{"exec": "python3", "args": ["-m", "promptsuite_telemetry", "hook", "copilot", "sessionEnd"]}],
+                        "userPromptSubmitted": [{"exec": "python3", "args": launcher.module_args("promptsuite_telemetry", "hook", "copilot", "userPromptSubmitted")}],
+                        "agentStop": [{"exec": "python3", "args": launcher.module_args("promptsuite_telemetry", "hook", "copilot", "agentStop")}],
+                        "sessionEnd": [{"exec": "python3", "args": launcher.module_args("promptsuite_telemetry", "hook", "copilot", "sessionEnd")}],
                     }
                 }),
                 encoding="utf-8",
@@ -318,8 +318,8 @@ class TestRegistry(unittest.TestCase, EnvSandboxMixin):
                 self.assertIsNone(registry._find_project_library_dir(nested))
                 self.assertIsNone(registry._find_project_library_dir("/"))
                 self.assertTrue(registry._find_copilot_router()["detected"])
-                self.assertFalse(registry._entry_matches("str", "claude", ("x",)))
-                self.assertFalse(registry._entry_matches({"command": "other"}, "claude", ("x",)))
+                self.assertIsNone(registry._entry_state(["str"], "claude", ("x",)))
+                self.assertIsNone(registry._entry_state([{"command": "other"}], "claude", ("x",)))
 
             with mock.patch.object(Path, "read_text", side_effect=OSError("perm")):
                 data, err = registry._read_json_obj(unreadable)

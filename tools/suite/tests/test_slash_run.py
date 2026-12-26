@@ -5,13 +5,14 @@ from __future__ import annotations
 import contextlib
 import io
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from promptsuite import cli, ops, registry, runner, slash
+from _cross import tools_python
+
+from promptsuite import cli, launcher, ops, registry, runner, slash
 
 
 class SlashTests(unittest.TestCase):
@@ -33,12 +34,13 @@ class SlashTests(unittest.TestCase):
     def test_render_uses_absolute_python_module_and_no_exe(self) -> None:
         text = slash.render("/opt/py/bin/python")
         self.assertIn("name: promptsuite", text)
-        self.assertIn("/opt/py/bin/python -m promptsuite run <tool> <args>", text)
-        self.assertIn("allowed-tools: Bash(/opt/py/bin/python -m promptsuite run:*)", text)
+        flags = " ".join(launcher.module_args("promptsuite", "run"))
+        self.assertIn(f"/opt/py/bin/python {flags} <tool> <args>", text)
+        self.assertIn(f"allowed-tools: Bash(/opt/py/bin/python {flags}:*)", text)
         self.assertNotIn("router", text.lower())
         self.assertNotIn(".exe", text)
         spaced = slash.render("C:/Program Files/Python/python.exe")
-        self.assertIn('"C:/Program Files/Python/python.exe" -m promptsuite run', spaced)
+        self.assertIn(f'"C:/Program Files/Python/python.exe" {flags}', spaced)
         self.assertNotIn("allowed-tools", spaced)  # a path with spaces cannot be a safe allow rule
 
     def test_install_dry_run_and_apply_and_remove(self) -> None:
@@ -105,19 +107,19 @@ class RunTests(unittest.TestCase):
         with mock.patch.object(registry, "tool_installed", return_value=True), \
                 mock.patch("subprocess.run", return_value=mock.Mock(returncode=0)) as run:
             self.assertEqual(self.run_cli("shield", "status")[0], 0)
-            self.assertEqual(run.call_args.args[0], [sys.executable, "-m", "promptsuite_shield", "status"])
+            self.assertEqual(run.call_args.args[0], launcher.module_argv("promptsuite_shield", "status"))
             self.assertEqual(run_rc := runner.run_tool("compact", ["--", "config", "show"]), 0)
-            self.assertEqual(run.call_args.args[0], [sys.executable, "-m", "promptsuite_compact", "config", "show"])
+            self.assertEqual(run.call_args.args[0], launcher.module_argv("promptsuite_compact", "config", "show"))
             self.assertEqual(run_rc, 0)
             self.assertEqual(runner.run_tool("suite", ["status"]), 0)
-            self.assertEqual(run.call_args.args[0], [sys.executable, "-m", "promptsuite", "status"])
+            self.assertEqual(run.call_args.args[0], launcher.module_argv("promptsuite", "status"))
 
     def test_mutating_commands_print_the_terminal_command_and_do_not_run(self) -> None:
         with mock.patch.object(registry, "tool_installed", return_value=True), \
                 mock.patch("subprocess.run") as run:
             rc, _, err = self.run_cli("compact", "on")
             self.assertEqual(rc, 3)
-            self.assertIn(f"{sys.executable} -m promptsuite_compact on", err)
+            self.assertIn(launcher.py_cmd("promptsuite_compact", "on"), err)
             self.assertIn("`!`", err)
             for argv in (("shield", "off"), ("compact", "ste", "on"), ("estimate", "prune", "--older-than", "9"),
                          ("shield", "config", "set"), ("suite", "init")):
@@ -192,12 +194,8 @@ class RunTests(unittest.TestCase):
         self.assertIn("boom", err)
 
     def test_real_dispatch_runs_a_tool_module(self) -> None:
-        # No mocks: the same interpreter runs `-m promptsuite_library --version` (PYTHONPATH covers the tool).
-        lib = Path(__file__).resolve().parents[2] / "library"
-        env = {"PYTHONPATH": str(lib)}
-        with mock.patch.dict(os.environ, env), mock.patch.object(registry, "tool_installed", return_value=True):
-            sys.path.insert(0, str(lib))
-            self.addCleanup(sys.path.remove, str(lib))
+        # The child is real: an interpreter that has the tools runs `promptsuite_library --version`.
+        with mock.patch("sys.executable", tools_python()), mock.patch.object(registry, "tool_installed", return_value=True):
             rc, _, _ = self.run_cli("library", "--version")
         self.assertEqual(rc, 0)
 

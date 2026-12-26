@@ -23,7 +23,7 @@ python3 - <<'PY'
 import json, os
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
 h = s["hooks"]["UserPromptSubmit"][0]["hooks"][0]
-assert os.path.isabs(h["command"]) and h["args"] == ["-m", "promptsuite_telemetry", "hook", "claude"], h
+assert os.path.isabs(h["command"]) and h["args"][0] in ("-E", "-I") and h["args"][-3:] == ["promptsuite_telemetry", "hook", "claude"], h
 PY
 printf '%s' '{"session_id":"c1","prompt_id":"cp1","transcript_path":"'"$tmp"'/t.jsonl","cwd":"'"$tmp"'","hook_event_name":"UserPromptSubmit","prompt":"hello from claude"}' | python -m promptsuite_telemetry hook claude
 # Copilot CLI: hook file written by init --apply
@@ -58,7 +58,7 @@ s = json.load(open(p)); s["hooks"]["Stop"][0]["hooks"].append({"type": "command"
 json.dump(s, open(p, "w"))
 PY
 python -m promptsuite_telemetry uninstall | tee "$tmp/un.txt"
-grep -q "python -m pip uninstall promptsuite-telemetry" "$tmp/un.txt"
+grep -q -- "-m pip uninstall promptsuite-telemetry" "$tmp/un.txt"
 test ! -e "$HOME/.copilot/hooks/promptsuite_telemetry.json"
 python3 - <<'PY'
 import json, os

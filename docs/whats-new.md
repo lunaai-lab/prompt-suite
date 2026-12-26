@@ -10,6 +10,13 @@ improvements" when there are none. Add a curated section for a `feat:` or
 `fix:` change when the commit title is not clear to a user. Technical detail
 stays in the module changelogs.
 
+## 6.7.6 - 2026-12-26
+
+### Fixed
+
+- **Security: hooks no longer load Python files from the project you have open.** Before, a file in an untrusted project could run when a PromptSuite hook, status line or `/promptsuite` command started, even with the tool switched off. All tools were affected.
+- **What to do:** run `python scripts/install.py --upgrade` from the new release. It rewrites your hooks. If you upgraded another way, run `python -m promptsuite init --apply`, then `python -m promptsuite doctor`. Until then, do not open projects you do not trust. If you registered the telemetry MCP server or wrote your own hook or status line command, add `-E -P` before `-m` (Python 3.11+).
+
 ## 6.0.0 - 2026-12-15
 
 ### Changed

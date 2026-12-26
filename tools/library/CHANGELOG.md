@@ -4,6 +4,10 @@ All notable changes to `tools/library/` are documented here under the unified Pr
 
 ## [Unreleased]
 
+### Security
+
+- Hints name a command that does not import Python files from the current folder (`-E -P`).
+
 ### Documentation
 
 - README lists every command and option, including `list`/`search` filters, `render --var-file/--stdin-var`, `lint`, `sync`/`unsync` host and target flags, `status`, and `uninstall`.

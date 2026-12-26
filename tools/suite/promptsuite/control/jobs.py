@@ -14,7 +14,6 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -23,6 +22,7 @@ from pathlib import PurePath
 from typing import Any
 
 from .. import registry, sources
+from ..launcher import module_argv
 
 LOG_LIMIT = 500
 LINE_LIMIT = 2000
@@ -194,7 +194,7 @@ def _suite_command(action: str, params: dict[str, Any]) -> list[str]:
         elif params.get("confirm") is not True:
             raise ActionError("uninstall requires confirmation")
     argv += _tools_arg(params)
-    return [sys.executable, "-m", "promptsuite", *argv]
+    return module_argv("promptsuite", *argv)
 
 
 def build_command(action: str, params: dict[str, Any] | None = None) -> list[str]:
@@ -296,12 +296,13 @@ class JobRunner:
             self._proc = proc
             self._cancelled = False
             self._log.clear()
+            suite = module_argv("promptsuite")
             self._job = {
                 "action": action,
                 "state": "running",
                 "returncode": None,
                 "started": time.time(),
-                "command": " ".join(argv[3:] if argv[:3] == [sys.executable, "-m", "promptsuite"] else argv[1:]),
+                "command": " ".join(argv[len(suite) :] if argv[: len(suite)] == suite else argv[1:]),
             }
             self._bump()
             job = dict(self._job)

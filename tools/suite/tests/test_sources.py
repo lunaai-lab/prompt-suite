@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from promptsuite import paths, sources
+from promptsuite import launcher, paths, sources
 
 
 def _make_bundle(bundle: Path, version: str = "1.8.0") -> None:
@@ -461,6 +461,7 @@ class TestSources(unittest.TestCase):
 
         p = Path("/tmp/pkg.whl")
         py = sys.executable
+        pip = launcher.module_argv("pip")
         # Install into the running interpreter (no `uv tool`/pipx: those create exe launchers).
         self.assertEqual(
             sources.build_install_cmd("uv", p, force=True),
@@ -469,14 +470,12 @@ class TestSources(unittest.TestCase):
         with mock.patch.object(sources, "_in_virtualenv", return_value=True):
             self.assertEqual(
                 sources.build_install_cmd("pip", p, force=False),
-                [py, "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check", str(p)],
+                [*pip, "install", "--no-index", "--no-deps", "--disable-pip-version-check", str(p)],
             )
             self.assertEqual(
                 sources.build_install_cmd("pip", p, force=True),
                 [
-                    py,
-                    "-m",
-                    "pip",
+                    *pip,
                     "install",
                     "--no-index",
                     "--no-deps",
@@ -488,16 +487,16 @@ class TestSources(unittest.TestCase):
         with mock.patch.object(sources, "_in_virtualenv", return_value=False):
             self.assertEqual(
                 sources.build_install_cmd("pip", p),
-                [py, "-m", "pip", "install", "--no-index", "--no-deps", "--disable-pip-version-check", "--user", str(p)],
+                [*pip, "install", "--no-index", "--no-deps", "--disable-pip-version-check", "--user", str(p)],
             )
         d = Path("/tmp/repo-tool")
         self.assertEqual(sources.build_install_cmd("uv", d), ["uv", "pip", "install", "--python", py, str(d)])
         with mock.patch.object(sources, "_in_virtualenv", return_value=True):
-            self.assertEqual(sources.build_install_cmd("pip", d), [py, "-m", "pip", "install", str(d)])
+            self.assertEqual(sources.build_install_cmd("pip", d), [*pip, "install", str(d)])
         self.assertEqual(
             sources.build_uninstall_cmd("uv", "promptsuite-compact"), ["uv", "pip", "uninstall", "--python", py, "promptsuite-compact"]
         )
-        self.assertEqual(sources.build_uninstall_cmd("pip", "promptsuite-compact"), [py, "-m", "pip", "uninstall", "-y", "promptsuite-compact"])
+        self.assertEqual(sources.build_uninstall_cmd("pip", "promptsuite-compact"), [*pip, "uninstall", "-y", "promptsuite-compact"])
         cmd = sources.build_install_cmd("uv", p)
         self.assertEqual(cmd[:3], ["uv", "pip", "install"])  # never `uv tool install`
         self.assertNotIn("pipx", cmd)

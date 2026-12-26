@@ -18,9 +18,9 @@ PromptSuite is a local-first, stdlib-only (zero runtime dependencies) Python 3.1
 ## Architecture
 
 - **Independent packages.** Each `tools/<name>/` is a separately installable setuptools package (`pyproject.toml`, version from `<pkg>/__init__.py`). No package imports another.
-- **Vendored shared code.** `tools/_shared/*.py` (launcher, envflag, boundedlog, filelock, clipboard, secrets) is the canonical source; `tools/_shared/sync.py` copies it into each package per its `MANIFEST`. Edit only the `_shared` file, then run `python tools/_shared/sync.py`. CI fails on drift (`--check`).
+- **Vendored shared code.** `tools/_shared/*.py` (launcher, safe_run, envflag, boundedlog, filelock, clipboard, secrets) is the canonical source; `tools/_shared/sync.py` copies it into each package per its `MANIFEST`. Edit only the `_shared` file, then run `python tools/_shared/sync.py`. CI fails on drift (`--check`).
 - **Suite package** (`tools/suite/promptsuite`) is the lifecycle manager: `install`, `init`, `on`/`off`, `status`, `doctor`, `upgrade`, `uninstall`, the `run <tool>` dispatcher behind the `/promptsuite` skill, and Mission Control (`control`).
-- **Hooks** are registered into `~/.claude/settings.json` and `~/.copilot/hooks/promptsuite_<tool>.json` as `<absolute python> -m promptsuite_<tool> ...`. Tools install switched off; on/off is per tool, not per host.
+- **Hooks** are registered into `~/.claude/settings.json` and `~/.copilot/hooks/promptsuite_<tool>.json` as `<absolute python> -E -P -m promptsuite_<tool> ...`. Hooks start in the user's project, so build every command with `launcher.module_argv`/`module_args`, never a bare `[sys.executable, "-m", ...]`. Tools install switched off; on/off is per tool, not per host.
 - **Hard constraints** enforced by CI (`.github/scripts/redflag_scan.py`, `scripts/tests/test_managed_client.py`): no `eval`/`exec`, `pickle`, `os.system`, `shell=True`, `ctypes`, base64 blobs, URL hosts outside the allowlist, credential paths, console scripts, or third-party runtime deps. Network access only in explicit opt-in commands.
 - **Workflows** must pin actions to commit SHAs, set `permissions`, and use `persist-credentials: false` (`.github/scripts/check_workflows.py`). CI tooling is hash-locked in `.github/security/requirements-*.txt`.
 

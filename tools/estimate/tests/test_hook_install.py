@@ -203,7 +203,7 @@ class InstallTests(IsolatedCase):
         changed, added, backup = install.apply_claude(path, statusline=True)
         self.assertIn("statusLine", added)
         self.assertIsNone(backup)
-        self.assertTrue(install.statusline_owner(path).endswith("-m promptsuite_estimate statusline"))
+        self.assertTrue(install.statusline_owner(path).endswith(" promptsuite_estimate statusline"))
         changed, removed, _ = install.uninstall_claude(path)
         self.assertIn("statusLine", removed)
         self.assertFalse(os.path.exists(path) and "hooks" in json.load(open(path)))
@@ -256,7 +256,8 @@ class InstallTests(IsolatedCase):
         }
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)
-        self.assertEqual(install.claude_missing_events(path), ["Stop"])  # malformed "Stop" is not ours
+        # A malformed "Stop" is not ours; the others are, but in the old form that `init --apply` rewrites.
+        self.assertEqual(install.claude_missing_events(path), ["UserPromptSubmit", "Stop", "StopFailure"])
         changed, removed, _ = install.uninstall_claude(path)
         self.assertTrue(changed)
         result = json.load(open(path))["hooks"]
@@ -280,9 +281,9 @@ class InstallTests(IsolatedCase):
         stop = data["hooks"]["agentStop"][0]
         if "powershell" in stop:  # Windows: documented `powershell` field, absolute quoted interpreter
             self.assertTrue(stop["powershell"].startswith("& '"))
-            self.assertTrue(stop["powershell"].endswith("-m promptsuite_estimate hook copilot agentStop"))
+            self.assertTrue(stop["powershell"].endswith(" promptsuite_estimate hook copilot agentStop"))
         else:
-            self.assertEqual(stop["args"], ["-m", "promptsuite_estimate", "hook", "copilot", "agentStop"])
+            self.assertEqual(stop["args"][-4:], ["promptsuite_estimate", "hook", "copilot", "agentStop"])
             self.assertTrue(os.path.isabs(stop["exec"]))  # no PATH lookup in a sandbox
         data["hooks"]["agentStop"].append({"type": "command", "bash": "echo mine"})
         data["hooks"]["extra"] = "weird"

@@ -24,6 +24,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from . import paths, registry
+from .launcher import module_argv
 
 DEFAULT_REPO = "lunacloud-ai-dev/prompt-suite"
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -578,7 +579,7 @@ def build_install_cmd(installer: str, target: Path, *, force: bool = False) -> l
             cmd.append("--reinstall")
         cmd.append(str(target))
         return cmd
-    cmd = [sys.executable, "-m", "pip", "install"]
+    cmd = module_argv("pip", "install")
     if is_wheel:
         cmd.extend(["--no-index", "--no-deps", "--disable-pip-version-check"])
     if not _in_virtualenv():
@@ -592,4 +593,4 @@ def build_install_cmd(installer: str, target: Path, *, force: bool = False) -> l
 def build_uninstall_cmd(installer: str, package_name: str) -> list[str]:
     if installer == "uv":
         return ["uv", "pip", "uninstall", "--python", sys.executable, package_name]
-    return [sys.executable, "-m", "pip", "uninstall", "-y", package_name]
+    return module_argv("pip", "uninstall", "-y", package_name)

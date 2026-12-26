@@ -6,6 +6,7 @@ All notable changes to `tools/compact/` are documented here under the unified Pr
 
 ### Security
 
+- Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them. The wrapped command it writes (`promptsuite_compact run -- ...`) starts the same way.
 - The database file is created as 0600 on POSIX before SQLite opens it.
 
 ### Documentation

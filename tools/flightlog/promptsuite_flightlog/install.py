@@ -109,7 +109,7 @@ def _hooks_object(data: dict[str, Any], target: str) -> dict[str, Any]:
     return hooks
 
 
-def _claude_has_event(settings: dict[str, Any], event: str) -> bool:
+def _claude_has_event(settings: dict[str, Any], event: str, *, current_only: bool = True) -> bool:
     groups = settings.get("hooks", {}).get(event, [])
     if not isinstance(groups, list):
         return False
@@ -117,7 +117,7 @@ def _claude_has_event(settings: dict[str, Any], event: str) -> bool:
         if not isinstance(group, dict):
             continue
         for h in group.get("hooks", []):
-            if _is_ours(h, "claude", current_only=True):
+            if _is_ours(h, "claude", current_only=current_only):
                 return True
     return False
 
@@ -177,7 +177,7 @@ def apply_claude(path: str | None = None) -> tuple[bool, list[str], str | None]:
             continue
         if not isinstance(existing, list):
             raise ApplyError(f"{target}: hooks.{ev} is not a list; edit by hand")
-        if not _claude_has_event(data, ev):
+        if not _claude_has_event(data, ev, current_only=False):
             added.append(ev)
             existing.append(copy.deepcopy(_CLAUDE_GROUP))
 

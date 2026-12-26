@@ -14,6 +14,7 @@ from unittest import mock
 
 from _helpers import which_patch
 
+from promptsuite import launcher
 from promptsuite.control import data as dashboard_data
 
 
@@ -150,9 +151,8 @@ class TestDashboardData(unittest.TestCase):
                 mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=cli_json, stderr="")) as m_run,
             ):
                 payload = dashboard_data.collect_dashboard_payload(days=7, cwd=proj)
-                import sys as _sys
 
-                self.assertEqual(m_run.call_args.args[0], [_sys.executable, "-m", "promptsuite_library", "list", "--json"])
+                self.assertEqual(m_run.call_args.args[0], launcher.module_argv("promptsuite_library", "list", "--json"))
 
             self.assertEqual(payload["default_days"], 7)
             self.assertEqual(payload["library"]["scopes"]["builtin"], 1)

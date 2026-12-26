@@ -11,7 +11,7 @@ from unittest import mock
 import recording_on  # noqa: F401  (recording on for hook tests)
 from support import HomeCase
 
-from promptsuite_telemetry import cli, db, install
+from promptsuite_telemetry import cli, db, install, launcher
 
 POSIX = os.name != "nt"
 
@@ -66,11 +66,12 @@ class ApplyClaudeTests(SandboxCase):
         self.settings.parent.mkdir(parents=True)
         self.settings.write_text(json.dumps({"hooks": {"Stop": [
             {"hooks": [{"type": "command", "command": "python3 -m promptsuite_telemetry hook claude"}]}]}}))
-        _, added, _ = install.apply_claude()
-        self.assertNotIn("Stop", added)  # already present, so not added again
+        _, changed, _ = install.apply_claude()
+        self.assertIn("Stop", changed)  # rewritten to the safe form
         groups = json.loads(self.settings.read_text())["hooks"]["Stop"]
         self.assertEqual(len(groups), 1)  # not duplicated
-        self.assertIn("-m promptsuite_telemetry hook claude", groups[0]["hooks"][0]["command"])
+        self.assertEqual(launcher.classify_hook(groups[0]["hooks"][0], "claude", install.MODULE), "current")
+        self.assertEqual(install.apply_claude()[1], [])
 
     def test_unsafe_files_are_left_alone(self):
         self.settings.parent.mkdir(parents=True)

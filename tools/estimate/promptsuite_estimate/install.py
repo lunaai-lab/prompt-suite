@@ -18,9 +18,11 @@ from typing import Any
 from . import config
 from .launcher import (
     classify_hook,
+    classify_statusline,
     copilot_hook_entry,
     exec_hook,
     modernize_hooks_map,
+    modernize_statusline,
     module_argv,
     shell_join,
 )
@@ -87,9 +89,9 @@ def _write_json(path: str, data: dict[str, Any]) -> str | None:
     return backup
 
 
-def _groups_have_ours(groups: Any) -> bool:
+def _groups_have_ours(groups: Any, *, current_only: bool = True) -> bool:
     return isinstance(groups, list) and any(
-        isinstance(g, dict) and any(_is_ours(h, "claude", current_only=True) for h in g.get("hooks", []))
+        isinstance(g, dict) and any(_is_ours(h, "claude", current_only=current_only) for h in g.get("hooks", []))
         for g in groups
     )
 
@@ -134,11 +136,13 @@ def apply_claude(
     added: list[str] = modernize_hooks_map(hooks, "claude", MODULE)
     for ev in CLAUDE_EVENTS:
         existing = _event_list(hooks, ev, target)
-        if _groups_have_ours(existing):
+        if _groups_have_ours(existing, current_only=False):
             continue
         group = {"hooks": [copy.deepcopy(CLAUDE_ENTRY)]}
         hooks[ev] = [*(existing or []), group]
         added.append(ev)
+    if modernize_statusline(data, MODULE):
+        added.append("statusLine")
     if statusline and "statusLine" not in data:
         data["statusLine"] = dict(STATUSLINE)
         added.append("statusLine")
@@ -231,8 +235,7 @@ def uninstall_copilot(path: str | None = None) -> tuple[bool, list[str], str | N
 
 
 def _statusline_is_ours(sl: Any) -> bool:
-    cmd = sl.get("command") if isinstance(sl, dict) else None
-    return isinstance(cmd, str) and (cmd.endswith(f"-m {MODULE} statusline"))
+    return classify_statusline(sl, MODULE) is not None
 
 
 def statusline_owner(path: str | None = None) -> str | None:

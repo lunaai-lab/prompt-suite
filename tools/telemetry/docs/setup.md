@@ -42,7 +42,7 @@ SQLite version by Python source (typical versions; `python -m promptsuite_teleme
    pip install ./promptsuite/tools/telemetry                            # or with pip
    ```
 
-3. Check it runs: `python -m promptsuite_telemetry --help`. There is no launcher on `PATH`: hooks and the status line call `<absolute python> -m promptsuite_telemetry`, so they work in sandboxes and on managed clients without further setup.
+3. Check it runs: `python -m promptsuite_telemetry --help`. There is no launcher on `PATH`: hooks and the status line call `<absolute python> -E -P -m promptsuite_telemetry`, so they work in sandboxes and on managed clients without further setup.
 
 ## Set up
 
@@ -102,10 +102,10 @@ On macOS the path starts with `/Users/<you>/`; on Windows use `C:\\Users\\<you>\
 Add to `~/.claude/settings.json`:
 
 ```json
-{ "statusLine": { "type": "command", "command": "/abs/path/to/python -m promptsuite_telemetry statusline" } }
+{ "statusLine": { "type": "command", "command": "/abs/path/to/python -E -P -m promptsuite_telemetry statusline" } }
 ```
 
-Use the absolute path of the Python that has the tool (`python -c "import sys; print(sys.executable)"`; quote it if it has spaces). `init --apply` rewrites an older `promptsuite-telemetry statusline` entry to this form.
+Use the absolute path of the Python that has the tool (`python -c "import sys; print(sys.executable)"`; quote it if it has spaces). `init --apply` rewrites an older `python -m promptsuite_telemetry statusline` entry to this form. On Python 3.10 use `-I` in place of `-E -P`.
 
 It prints, for example, `PT today 4.2M tok + 2.5 AIU · session 1.1M tok`. Extra parts appear when they apply:
 
@@ -122,7 +122,7 @@ It prints, for example, `PT today 4.2M tok + 2.5 AIU · session 1.1M tok`. Extra
   #!/bin/sh
   input=$(cat)
   printf '%s' "$input" | your-existing-statusline
-  printf '%s' "$input" | python -m promptsuite_telemetry statusline
+  printf '%s' "$input" | python -E -P -m promptsuite_telemetry statusline
   ```
 
 ### 5. Optional: MCP server

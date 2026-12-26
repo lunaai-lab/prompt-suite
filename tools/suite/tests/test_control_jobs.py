@@ -10,13 +10,13 @@ from unittest import mock
 
 from _helpers import FakeProc, wait_idle, which_patch
 
-from promptsuite import registry
+from promptsuite import launcher, registry
 from promptsuite.control import jobs
 
 
 class TestBuildCommand(unittest.TestCase):
     def test_suite_actions(self) -> None:
-        base = [sys.executable, "-m", "promptsuite"]
+        base = launcher.module_argv("promptsuite")
         self.assertEqual(
             jobs.build_command("install", {"dry_run": True, "force": True, "tools": ["telemetry", "shield"]}),
             [*base, "install", "--installer", "auto", "--dry-run", "--force", "--only", "telemetry,shield"],
@@ -27,14 +27,14 @@ class TestBuildCommand(unittest.TestCase):
         )
         with mock.patch.dict("os.environ", {"PROMPTSUITE_REPO": "org/fork"}):
             self.assertEqual(
-                jobs.build_command("install", {"source": "github", "repo": "org/fork"})[3:7],
+                jobs.build_command("install", {"source": "github", "repo": "org/fork"})[len(base) :][:4],
                 ["install", "--github", "--repo", "org/fork"],
             )
         self.assertEqual(
-            jobs.build_command("install", {"source": "github"})[3:6], ["install", "--github", "--installer"]
+            jobs.build_command("install", {"source": "github"})[len(base) :][:3], ["install", "--github", "--installer"]
         )
         self.assertEqual(
-            jobs.build_command("install", {"source": "path", "from": "/tmp/bundle"})[3:6],
+            jobs.build_command("install", {"source": "path", "from": "/tmp/bundle"})[len(base) :][:3],
             ["install", "--from", "/tmp/bundle"],
         )
         self.assertEqual(

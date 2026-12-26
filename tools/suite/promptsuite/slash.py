@@ -1,18 +1,17 @@
 """The `/promptsuite <tool> <args>` slash command for Claude Code and GitHub Copilot CLI.
 
 One user-level skill per host. It tells the agent to run
-`<absolute python> -m promptsuite run <tool> <args>`, which dispatches to
-`<python> -m promptsuite_<tool> <args>`. No console-script exe is involved, and the interpreter
+`<absolute python> -E -P -m promptsuite run <tool> <args>`, which dispatches to
+`<python> -E -P -m promptsuite_<tool> <args>`. No console-script exe is involved, and the interpreter
 path is absolute so it resolves inside the Copilot sandbox.
 """
 
 from __future__ import annotations
 
-import os
-import sys
 from pathlib import Path
 
 from . import paths
+from .launcher import module_args, python_exe
 
 NAME = "promptsuite"
 MARKER = "<!-- managed by promptsuite: `python -m promptsuite init --apply` rewrites this file -->"
@@ -29,9 +28,11 @@ def skill_path(host: str) -> Path:
 
 
 def render(python: str | None = None) -> str:
-    py = os.path.abspath(sys.executable) if python is None else python
+    py = python_exe() if python is None else python
+    # The agent runs this in the project folder, so it must not import from there.
+    flags = " ".join(f'"{a}"' if " " in a else a for a in module_args(NAME, "run"))
     quoted = f'"{py}"' if " " in py else py
-    allowed = "" if " " in py else f"allowed-tools: Bash({py} -m promptsuite run:*)\n"
+    allowed = "" if " " in py or '"' in flags else f"allowed-tools: Bash({py} {flags}:*)\n"
     return f"""---
 name: {NAME}
 description: Run a PromptSuite tool command, e.g. `/promptsuite shield on`, `/promptsuite compact status`.
@@ -47,7 +48,7 @@ The first word is the tool. The rest is that tool's own command line.
 **Python tools** (`{"`, `".join(PYTHON_TOOLS)}`): run exactly this one command with your shell
 tool and show its output as is. Add nothing else.
 
-    {quoted} -m promptsuite run <tool> <args>
+    {quoted} {flags} <tool> <args>
 
 - Examples: `/promptsuite shield on` runs `... run shield on`;
   `/promptsuite compact status` runs `... run compact status`.
@@ -57,10 +58,10 @@ tool and show its output as is. Add nothing else.
 - Commands that change settings (`on`, `off`, `config ...`, `prune`, ...) are not run by `run`: it prints
   the exact command and exits with code 3. Show that command to the user and tell them to run it
   themselves (in Claude Code type `!` and paste it). Never run it another way: not outside the sandbox,
-  not with `-m promptsuite_<tool>` directly, not by editing the config files.
+  not with `promptsuite_<tool>` directly, not by editing the config files.
 - If the output says a tool is not installed, show it and stop.
 
-If no tool is given, or the tool is unknown, run `{quoted} -m promptsuite run list` and show the output.
+If no tool is given, or the tool is unknown, run `{quoted} {flags} list` and show the output.
 """
 
 

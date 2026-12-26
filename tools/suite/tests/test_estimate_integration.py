@@ -13,7 +13,7 @@ from unittest import mock
 
 from _helpers import which_patch
 
-from promptsuite import paths, registry
+from promptsuite import launcher, paths, registry
 from promptsuite.control import data as dashboard_data
 from promptsuite.control import page as dashboard_html
 
@@ -56,7 +56,7 @@ class TestEstimateIntegration(unittest.TestCase):
         self.assertIn("estimate", registry.ALL_TOOLS)
         self.assertIn("estimate", registry.PYTHON_TOOLS)
         self.assertEqual(registry.TOOL_META["estimate"]["wheel"], "promptsuite_estimate")
-        self.assertEqual(registry.tool_argv("estimate")[1:], ["-m", "promptsuite_estimate"])
+        self.assertEqual(registry.tool_argv("estimate"), launcher.module_argv("promptsuite_estimate"))
         self.assertEqual(paths.estimate_home(), self.home)
         bundle = self.root / "bundle"
         bundle.mkdir()
@@ -144,7 +144,7 @@ class TestEstimateIntegration(unittest.TestCase):
         self.assertIn("Not Installed", miss)
         off = dashboard_html._tool_card("estimate", {**base, "installed": True, "enabled": False})
         self.assertIn("Installed (Off)", off)
-        self.assertIn("-m promptsuite_estimate on", off)
+        self.assertIn(" promptsuite_estimate on", off)
         on = dashboard_html._tool_card("estimate", {**base, "installed": True, "enabled": True})
         self.assertIn("Active", on)
         self.assertIn("No PromptSuite Estimate predictions", dashboard_html._render_estimate_tasks({"by_task": {}}))

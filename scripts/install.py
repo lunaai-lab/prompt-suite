@@ -42,6 +42,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 MIN_PYTHON = (3, 10)
+HERE = Path(__file__).resolve().parent
 # Install order: tools first, the suite CLI last (it registers hooks for the others).
 TOOLS = ("telemetry", "compact", "library", "shield", "estimate", "flightlog", "suite")
 
@@ -68,14 +69,16 @@ TOGGLE_TOOLS = ("telemetry", "compact", "shield", "estimate", "flightlog")  # to
 
 
 def py_cmd(*args: str) -> str:
-    """`<abs python> -m <args>` for hints, quoted when the path has spaces (PowerShell `&` form on Windows)."""
+    """`<abs python> -E -P -m <args>` for hints, quoted when the path has spaces (PowerShell `&` form on Windows)."""
     exe = os.path.abspath(sys.executable) if sys.executable else "python"
+    # -E -P (3.11+) keep the folder the user is in off the module path.
+    flags = ["-E", "-P", "-m"] if sys.version_info >= (3, 11) else ["-m"]
     if os.name == "nt":
         head = "& '" + exe.replace("'", "''") + "'" if re.search(r"[\s'&()]", exe) else exe
-        return " ".join([head, "-m", *args])
+        return " ".join([head, *flags, *args])
     import shlex
 
-    return shlex.join([exe, "-m", *args])
+    return shlex.join([exe, *flags, *args])
 
 
 class InstallError(Exception):
@@ -88,7 +91,7 @@ class InstallError(Exception):
 def find_source(explicit: str | None, here: Path | None = None) -> Path:
     """The directory holding tools/<name> folders or promptsuite_*.whl files."""
     here = here or Path(__file__).resolve().parent
-    candidates = [Path(explicit)] if explicit else [here.parent / "tools", here, here.parent]
+    candidates = [Path(os.path.abspath(explicit))] if explicit else [here.parent / "tools", here, here.parent]
     for cand in candidates:
         if cand.is_dir() and (_has_tool_dirs(cand) or any(cand.glob("promptsuite_*.whl"))):
             return cand
@@ -157,7 +160,7 @@ def pip_available() -> bool:
     """`python -m pip --version` works for this interpreter. No network; only runs local pip."""
     try:
         return subprocess.run(
-            [sys.executable, "-m", "pip", "--version"], capture_output=True, text=True, timeout=60
+            [sys.executable, "-m", "pip", "--version"], capture_output=True, text=True, timeout=60, cwd=HERE
         ).returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -344,8 +347,9 @@ Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
 
 
 def run(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run from the installer's own folder: `python -m` imports from the current folder first."""
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, check=False)
+        return subprocess.run(cmd, capture_output=True, text=True, check=False, cwd=HERE)
     except OSError as exc:
         return subprocess.CompletedProcess(cmd, 127, "", str(exc))
 

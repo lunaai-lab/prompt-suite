@@ -121,7 +121,7 @@ class CopilotHookConfigTests(HomeTestCase):
         for ev, entries in cli.COPILOT_HOOKS["hooks"].items():
             with self.subTest(ev=ev):
                 e = entries[0]  # exec/args, or `powershell` on Windows
-                self.assertTrue((e.get("powershell") or " ".join(e["args"])).endswith(f"-m promptsuite_telemetry hook copilot {ev}"))
+                self.assertTrue((e.get("powershell") or " ".join(e["args"])).endswith(f" promptsuite_telemetry hook copilot {ev}"))
 
     def test_explicit_event_beats_payload_inference(self):
         # A sessionEnd-looking payload (has `reason`) sent by the agentStop hook must not end the session.
