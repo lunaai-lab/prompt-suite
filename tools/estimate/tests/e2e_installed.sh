@@ -34,7 +34,7 @@ import json, os, subprocess, sys, sys
 tmp = sys.argv[1]
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
 for ev in ("UserPromptSubmit", "Stop", "StopFailure"):
-    assert any(h.get("args", [])[:2] == ["-m", "promptsuite_estimate"] for g in s["hooks"][ev] for h in g["hooks"]), ev
+    assert any("promptsuite_estimate" in h.get("args", [])[2:4] for g in s["hooks"][ev] for h in g["hooks"]), ev
 assert "statusLine" not in s
 
 secret = "SUPERSECRETPROMPTBODY"
@@ -93,7 +93,7 @@ s = json.load(open(p))
 s["hooks"]["Stop"].append({"hooks": [{"type": "command", "command": "echo mine"}]})
 json.dump(s, open(p, "w"))
 PY
-python -m promptsuite_estimate uninstall | grep -q 'python -m pip uninstall promptsuite-estimate'
+python -m promptsuite_estimate uninstall | grep -q -- '-m pip uninstall promptsuite-estimate'
 test ! -e "$f"
 python3 - <<'PY'
 import json, os

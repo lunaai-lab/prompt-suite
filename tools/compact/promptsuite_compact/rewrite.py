@@ -13,7 +13,7 @@ import re
 import shlex
 from dataclasses import dataclass
 
-from .launcher import module_argv
+from .launcher import module_argv, runs_module
 
 # Shell metacharacters/operators that disqualify automatic rewriting.
 _UNSAFE_RAW_TOKENS = (
@@ -136,8 +136,8 @@ def _split_top_level_and(command: str) -> list[str]:
 
 
 def _is_compact_module_call(argv: list[str]) -> bool:
-    """True for `<python> -m promptsuite_compact ...` (already wrapped; never wrap twice)."""
-    return len(argv) >= 3 and argv[1] == "-m" and argv[2] == "promptsuite_compact"
+    """True for `<python> <flags> -m promptsuite_compact ...` (already wrapped; never wrap twice)."""
+    return runs_module(argv, "promptsuite_compact")
 
 
 def classify_argv(argv: list[str]) -> tuple[str, str] | None:

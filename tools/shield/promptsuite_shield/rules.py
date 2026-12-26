@@ -516,7 +516,8 @@ _COMPACT_WRAPPER_RE = re.compile(
     r"^\s*"
     r"(?:cd\s+(?:'[^']*'|\"[^\"]*\"|\S+)\s*&&\s*)?"
     r"(?:[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|\S+)\s+)*"
-    r"(?:promptsuite-compact|(?:'[^']*'|\"[^\"]*\"|\S+)\s+-m\s+promptsuite_compact)\s+"
+    r"(?:promptsuite-compact|(?:'[^']*'|\"[^\"]*\"|\S+)\s+"
+    r"(?:(?:-E\s+-P\s+|-I\s+)?-m|-E\s+(?:'[^']*safe_run\.py'|\"[^\"]*safe_run\.py\"|\S*safe_run\.py))\s+promptsuite_compact)\s+"
     r"run\s+(?:--raw\s+)?--\s+"
 )
 _ENTROPY_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_/\-.])[A-Za-z0-9+/_=\-]{20,128}(?![A-Za-z0-9_/\-.])")

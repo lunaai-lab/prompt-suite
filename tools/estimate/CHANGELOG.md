@@ -6,6 +6,7 @@ All notable changes to `tools/estimate/` (`promptsuite-estimate`) are recorded h
 
 ### Security
 
+- Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them. `init --apply` also rewrites our old `statusLine`.
 - The database file is created as 0600 on POSIX before SQLite opens it.
 
 ### Documentation

@@ -426,10 +426,11 @@ class MainTests(unittest.TestCase):
         self.assertIn("Turn all tools on now?", " ".join(self._prompts))
 
     def test_hints_use_the_running_interpreter(self) -> None:
-        self.assertTrue(inst.py_cmd("promptsuite", "on").endswith("-m promptsuite on"))
+        flags = "-E -P -m" if sys.version_info >= (3, 11) else "-m"
+        self.assertTrue(inst.py_cmd("promptsuite", "on").endswith(f" {flags} promptsuite on"))
         with mock.patch.object(sys, "executable", "/opt/my python/bin/python3"), mock.patch.object(os, "name", "posix"):
             self.assertEqual(
-                inst.py_cmd("promptsuite", "on"), f"'{os.path.abspath('/opt/my python/bin/python3')}' -m promptsuite on"
+                inst.py_cmd("promptsuite", "on"), f"'{os.path.abspath('/opt/my python/bin/python3')}' {flags} promptsuite on"
             )
 
     def test_upgrade_defaults_to_the_previous_choice(self) -> None:

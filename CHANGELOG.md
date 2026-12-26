@@ -15,6 +15,7 @@ validation is released automatically.
 
 ### Security
 
+- Hooks, the Claude Code status line, the `/promptsuite` command, wrapped Compact commands, anchor pushes and Mission Control jobs start Python without the open project folder or `PYTHONPATH` on the module path (`-E -P`, or an equivalent on Python 3.10). A Python file in an untrusted project could run before. All tools were affected, also when switched off. `init --apply` and `install.py --upgrade` rewrite existing hooks and status lines; `status` and `doctor` report old ones. `PYTHON*` environment variables no longer affect hooks. See [`SECURITY.md`](SECURITY.md#how-hooks-start-python).
 - Shield denies shell commands that run remote content through command or process substitution or download-then-run (`cmd_remote_exec_subshell`), and recursive deletes of root, home or the working folder (`cmd_destructive_delete`). `rm -rf` and `chmod -R 777` now also match quoted and `${HOME}` targets.
 - Shield flags writes to shell startup files, Git hooks, and Claude Code or Copilot hook and settings files (`path_persistence_config`). Reads of those paths are not flagged.
 - Suite installs from remote HTTPS sources connect only to validated public IPs, so a DNS answer cannot move the connection to a private address. Remote bundles must contain wheels; source-only `.tar.gz` bundles are rejected. A custom release repository or a `SHA256SUMS` taken from the same host prints a warning. With an HTTPS proxy configured, the IP pin is skipped because the proxy resolves the host.

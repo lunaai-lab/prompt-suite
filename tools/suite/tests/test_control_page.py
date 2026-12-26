@@ -144,7 +144,7 @@ class TestDashboardHTML(unittest.TestCase):
         self.assertIn('<script nonce="n-123">', live)
         self.assertIn('id="refresh-btn"', live)
         for rendered in (doc, live):
-            self.assertIn("-m promptsuite install --only compact", rendered)
+            self.assertIn(" promptsuite install --only compact", rendered)
             for stale in (
                 "promptsuite-telemetry ",
                 "promptsuite-compact ",

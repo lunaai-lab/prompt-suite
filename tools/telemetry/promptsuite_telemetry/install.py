@@ -15,6 +15,9 @@ import time
 from .cli import CLAUDE_HOOKS, COPILOT_HOOKS
 from .launcher import (
     classify_hook,
+    classify_statusline,
+    modernize_hooks_map,
+    modernize_statusline,
 )
 
 
@@ -39,12 +42,12 @@ def _is_ours(hook, client: str) -> bool:
     return classify_hook(hook, client, MODULE) is not None
 
 
+def _is_current(hook, client: str) -> bool:
+    return classify_hook(hook, client, MODULE) == "current"
+
+
 def _statusline_ours(settings: dict) -> bool:
-    sl = settings.get("statusLine")
-    cmd = sl.get("command") if isinstance(sl, dict) else None
-    if not isinstance(cmd, str):
-        return False
-    return cmd.strip().endswith(f"-m {MODULE} statusline")
+    return classify_statusline(settings.get("statusLine"), MODULE) is not None
 
 
 def _statusline_mentions_us(settings: dict) -> bool:
@@ -109,8 +112,8 @@ def _write_json(path: str, data: dict) -> str | None:
     return backup
 
 
-def claude_missing_events(settings: dict | None) -> list[str]:
-    """Hook events from CLAUDE_HOOKS that have no promptsuite_telemetry entry in settings."""
+def claude_missing_events(settings: dict | None, matches=_is_current) -> list[str]:
+    """Hook events from CLAUDE_HOOKS that have no up-to-date promptsuite_telemetry entry in settings."""
     hooks = (settings or {}).get("hooks")
     hooks = hooks if isinstance(hooks, dict) else {}
     missing = []
@@ -119,7 +122,7 @@ def claude_missing_events(settings: dict | None) -> list[str]:
         groups = groups if isinstance(groups, list) else []
         entries = [h for g in groups if isinstance(g, dict) and isinstance(g.get("hooks"), list)
                    for h in g["hooks"]]
-        if not any(_is_ours(h, "claude") for h in entries):
+        if not any(matches(h, "claude") for h in entries):
             missing.append(event)
     return missing
 
@@ -131,7 +134,7 @@ def copilot_missing_events(config: dict | None) -> list[str]:
     for event in COPILOT_HOOKS["hooks"]:
         entries = hooks.get(event)
         entries = entries if isinstance(entries, list) else []
-        if not any(_is_ours(h, "copilot") for h in entries):
+        if not any(_is_current(h, "copilot") for h in entries):
             missing.append(event)
     return missing
 
@@ -143,14 +146,18 @@ def apply_claude(path: str | None = None) -> tuple[str, list[str], str | None]:
     hooks = settings.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise ApplyError(f'"hooks" in {path} is not an object; add the snippet by hand')
-    added = claude_missing_events(settings)
+    changed = modernize_hooks_map(hooks, "claude", MODULE)
+    if modernize_statusline(settings, MODULE):
+        changed.append("statusLine")
+    added = claude_missing_events(settings, _is_ours)
     for event in added:
         groups = hooks.setdefault(event, [])
         if not isinstance(groups, list):
             raise ApplyError(f'"hooks.{event}" in {path} is not a list; add the snippet by hand')
         groups.extend(copy.deepcopy(CLAUDE_HOOKS["hooks"][event]))
-    backup = _write_json(path, settings) if added else None
-    return path, added, backup
+    changed += added
+    backup = _write_json(path, settings) if changed else None
+    return path, changed, backup
 
 
 def apply_copilot(path: str | None = None) -> tuple[str, list[str], str | None]:

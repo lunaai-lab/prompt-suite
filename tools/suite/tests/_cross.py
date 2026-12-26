@@ -7,12 +7,15 @@ through `python -c "... main()"` so the tests do not depend on console scripts b
 
 from __future__ import annotations
 
+import atexit
+import functools
 import json
 import os
+import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
+import venv
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +24,22 @@ PACKAGES = ("suite", "telemetry", "compact", "library", "shield", "estimate", "f
 HOOK_TOOLS = ("telemetry", "compact", "shield", "estimate", "flightlog")
 # A syntactically valid AWS key id from the AWS docs; never a real credential.
 FAKE_SECRET = "AKIA" + "IOSFODNN7EXAMPLE"
+
+
+@functools.lru_cache(maxsize=1)
+def tools_python() -> str:
+    """Interpreter of a venv that sees every tool's source folder, like an installed suite.
+
+    Hooks ignore PYTHONPATH, so the packages have to be on the interpreter's own path.
+    """
+    root = tempfile.mkdtemp(prefix="ps-tools-")
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    venv.create(root, symlinks=os.name != "nt", with_pip=False)
+    python = Path(root) / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    where = "import sysconfig; print(sysconfig.get_path('purelib'))"
+    site_dir = subprocess.run([str(python), "-I", "-c", where], capture_output=True, text=True, check=True).stdout.strip()
+    (Path(site_dir) / "tools.pth").write_text("".join(f"{TOOLS_DIR / p}\n" for p in PACKAGES), encoding="utf-8")
+    return str(python)
 
 
 def make_env(root: Path) -> dict[str, str]:
@@ -38,7 +57,6 @@ def make_env(root: Path) -> dict[str, str]:
         PROMPTSUITE_SHIELD_HOME=str(root / "shield"),
         PROMPTSUITE_ESTIMATE_HOME=str(root / "est"),
         PROMPTSUITE_FLIGHTLOG_HOME=str(root / "fl"),
-        PYTHONPATH=os.pathsep.join(str(TOOLS_DIR / p) for p in PACKAGES),
         PYTHONIOENCODING="utf-8",
     )
     env.pop("PROMPTSUITE_TELEMETRY_USER", None)
@@ -64,7 +82,7 @@ class CrossToolCase(unittest.TestCase):
         mod = "promptsuite" if tool == "suite" else f"promptsuite_{tool}"
         code = f"from {mod}.cli import main; raise SystemExit(main())"
         return subprocess.run(
-            [sys.executable, "-c", code, *args],
+            [tools_python(), "-c", code, *args],
             env=env or self.env,
             input=stdin,
             capture_output=True,
@@ -97,10 +115,10 @@ class CrossToolCase(unittest.TestCase):
 
     @staticmethod
     def label(hook: dict[str, Any]) -> str:
-        """`promptsuite-<tool>` for a `<python> -m promptsuite_<tool> ...` hook, else its command."""
-        args = hook.get("args") or []
-        if args[:1] == ["-m"] and len(args) > 1 and args[1].startswith("promptsuite_"):
-            return args[1].replace("_", "-", 1)
+        """`promptsuite-<tool>` for a `<python> ... promptsuite_<tool> hook ...` hook, else its command."""
+        for arg in hook.get("args") or []:
+            if arg.startswith("promptsuite_"):
+                return str(arg).replace("_", "-", 1)
         return str(hook["command"])
 
     def run_chain(self, event: str, payload: Any, raw: str | None = None) -> dict[str, subprocess.CompletedProcess[str]]:
@@ -110,7 +128,7 @@ class CrossToolCase(unittest.TestCase):
         for group in self.load_settings()["hooks"][event]:
             for hook in group["hooks"]:
                 tool = self.label(hook).removeprefix("promptsuite-")
-                # Exactly what the host runs: the absolute interpreter from the config, `-m <module>`.
+                # Exactly what the host runs: the absolute interpreter from the config, its flags and the module.
                 results[tool] = subprocess.run(
                     [hook["command"], *hook["args"]],
                     env=self.env,

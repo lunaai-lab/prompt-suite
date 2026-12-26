@@ -121,7 +121,7 @@ class UninstallTests(SandboxCase):
         self.assertFalse(self.copilot.exists())
         self.assertTrue(Path(db.db_path()).exists())
         self.assertIn("Data kept", out)
-        self.assertIn("-m pip uninstall promptsuite-telemetry", out)
+        self.assertIn(" pip uninstall promptsuite-telemetry", out)
         baks = list(self.settings.parent.glob("settings.json.bak-*"))
         self.assertEqual(len(baks), 1)
         if os.name != "nt":

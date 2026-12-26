@@ -41,6 +41,15 @@ MANIFEST: dict[str, tuple[str, ...]] = {
         "estimate/promptsuite_estimate",
         "flightlog/promptsuite_flightlog",
     ),
+    "safe_run.py": (
+        "suite/promptsuite",
+        "library/promptsuite_library",
+        "telemetry/promptsuite_telemetry",
+        "shield/promptsuite_shield",
+        "compact/promptsuite_compact",
+        "estimate/promptsuite_estimate",
+        "flightlog/promptsuite_flightlog",
+    ),
     "secrets.py": (
         "telemetry/promptsuite_telemetry",
         "shield/promptsuite_shield",

@@ -1,4 +1,8 @@
-"""Build and recognise hook commands that run a tool as `<python> -m <module>`.
+"""Build and recognise hook commands that run a tool as `<python> -E -P -m <module>`.
+
+Hooks start in the user's project folder. A plain `python -m` puts that folder first on the module
+path, so a file in an untrusted project could be imported in place of a standard library module.
+Every command built here keeps the current folder off the path; see `module_args`.
 
 No console-script .exe is involved: managed Windows clients and the Copilot CLI sandbox
 block or cannot resolve those launchers. The interpreter is an absolute path so the
@@ -10,6 +14,7 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import site
 import subprocess
 import sys
 from typing import Any
@@ -21,13 +26,28 @@ def python_exe() -> str:
     return os.path.abspath(exe) if exe else ("python" if os.name == "nt" else "python3")
 
 
+def module_args(module: str, *rest: str) -> list[str]:
+    """Interpreter arguments that run `module` without importing from the current folder.
+
+    `-P` keeps the current folder off the path and `-E` ignores PYTHONPATH, where an empty entry
+    also means the current folder. `-I` would do both, but it hides the per-user site-packages that
+    `pip install --user` (the installer's default outside a virtual environment) writes to.
+    Python 3.10 has no `-P`: it uses `-I`, or safe_run.py when per-user packages are in use.
+    """
+    if sys.version_info >= (3, 11):
+        return ["-E", "-P", "-m", module, *rest]
+    if not site.ENABLE_USER_SITE:
+        return ["-I", "-m", module, *rest]
+    return ["-E", os.path.join(os.path.dirname(os.path.abspath(__file__)), "safe_run.py"), module, *rest]
+
+
 def module_argv(module: str, *rest: str) -> list[str]:
-    """Argv that runs `python -m <module> <rest...>` with an absolute interpreter."""
-    return [python_exe(), "-m", module, *rest]
+    """Argv that runs `module` with an absolute interpreter (see `module_args`)."""
+    return [python_exe(), *module_args(module, *rest)]
 
 
 def py_cmd(module: str, *rest: str) -> str:
-    """Copy-pasteable `<abs python> -m <module> ...` for hints shown to the user.
+    """Copy-pasteable `<abs python> <safe flags> -m <module> ...` for hints shown to the user.
 
     A bare `python` on PATH can be a different interpreter than the one the tools were installed
     into, so hints name the interpreter that is actually running. Paths with spaces are quoted
@@ -36,9 +56,9 @@ def py_cmd(module: str, *rest: str) -> str:
     exe = python_exe()
     if os.name == "nt":
         head = f"& {_ps_quote(exe)}" if re.search(r"[\s'&()]", exe) else exe
-        tail = " ".join(a if re.fullmatch(r"[\w.=:/\\-]+", a) else _ps_quote(a) for a in ("-m", module, *rest))
+        tail = " ".join(a if re.fullmatch(r"[\w.=:/\\-]+", a) else _ps_quote(a) for a in module_args(module, *rest))
         return f"{head} {tail}"
-    return shlex.join([exe, "-m", module, *rest])
+    return shlex.join(module_argv(module, *rest))
 
 
 _HINT_RE = re.compile(r"\bpython -m (promptsuite(?:_\w+)?|pip)\b")
@@ -55,8 +75,8 @@ def shell_join(argv: list[str]) -> str:
 
 
 def exec_hook(module: str, client: str, *rest: str) -> tuple[str, list[str]]:
-    """(executable, args) for a hook entry: python, ['-m', module, 'hook', client, ...]."""
-    return python_exe(), ["-m", module, "hook", client, *rest]
+    """(executable, args) for a hook entry: python, [<safe flags>, module, 'hook', client, ...]."""
+    return python_exe(), module_args(module, "hook", client, *rest)
 
 
 def use_powershell() -> bool:
@@ -69,7 +89,7 @@ def _ps_quote(text: str) -> str:
 
 
 def ps_command(exe: str, args: list[str]) -> str:
-    """PowerShell call-operator string: & 'C:\\path with spaces\\python.exe' -m mod hook copilot event."""
+    """PowerShell call-operator string: & 'C:\\path with spaces\\python.exe' -E -P -m mod hook copilot event."""
     return "& " + " ".join([_ps_quote(exe), *(a if re.fullmatch(r"[\w.-]+", a) else _ps_quote(a) for a in args)])
 
 
@@ -81,22 +101,6 @@ def copilot_hook_entry(module: str, event: str, timeout: int = 5) -> dict[str, A
     return {"type": "command", "exec": exe, "args": args, "timeoutSec": timeout}
 
 
-def modernize_copilot_entry(hook: Any, module: str) -> bool:
-    """On Windows, rewrite our exec/args Copilot entry to the `powershell` form. True if changed."""
-    if not use_powershell() or not isinstance(hook, dict):
-        return False
-    args = hook.get("args")
-    exe = hook.get("exec")
-    if not (isinstance(exe, str) and isinstance(args, list) and _is_python(exe)):
-        return False
-    if args[:4] != ["-m", module, "hook", "copilot"]:
-        return False
-    hook.pop("exec")
-    hook.pop("args")
-    hook["powershell"] = ps_command(exe, [str(a) for a in args])
-    return True
-
-
 def _is_python(exe: Any) -> bool:
     if not isinstance(exe, str):
         return False
@@ -104,8 +108,44 @@ def _is_python(exe: Any) -> bool:
     return base.startswith("python") or base in ("py", "py.exe", "pythonw.exe")
 
 
+# Start of a command string that keeps the current folder off the module path.
+_SAFE_HEAD = r"(?:-E -P -m|-I -m|-E (?:'(?:[^']|'')*safe_run\.py'|\"[^\"]*safe_run\.py\"|\S*safe_run\.py))"
+_EXE = r"(?:& )?(?:'(?:[^']|'')+'|\"[^\"]+\"|\S+)"
+
+
+def _classify_args(args: list[Any], module: str) -> tuple[str | None, list[str]]:
+    """('current' | 'outdated' | None, arguments after the module) for an argument list."""
+    if module not in args:
+        return None, []
+    at = args.index(module)
+    head, rest = args[:at], [str(a) for a in args[at + 1 :]]
+    if head in (["-E", "-P", "-m"], ["-I", "-m"]):
+        return "current", rest
+    if len(head) == 2 and head[0] == "-E" and os.path.basename(str(head[1])) == "safe_run.py":
+        return ("current" if os.path.isfile(str(head[1])) else "outdated"), rest
+    return ("outdated" if head == ["-m"] else None), rest
+
+
+def runs_module(argv: list[str], module: str) -> bool:
+    """True if `argv` is `<python> <flags> -m <module> ...`, in any form written by this file."""
+    return bool(argv) and _is_python(argv[0]) and _classify_args(argv[1:], module)[0] is not None
+
+
+def _classify_text(command: str, module: str, tail: str) -> str | None:
+    if re.search(rf"\s{_SAFE_HEAD} {re.escape(module)} {re.escape(tail)}(?!\w)", command):
+        return "current"
+    return "outdated" if f"-m {module} {tail}" in command else None
+
+
+def _plain_rest(command: str, module: str, tail: str) -> list[str] | None:
+    """Words after `tail` if `command` is exactly the old `<python> -m <module> <tail> ...`, else None."""
+    m = re.fullmatch(rf"{_EXE} -m {re.escape(module)} {re.escape(tail)}((?: [\w.-]+)*)", command.strip())
+    return m.group(1).split() if m else None
+
+
 def classify_hook(hook: Any, client: str, module: str) -> str | None:
-    """Return 'current' if `hook` runs `<python> -m <module> hook <client>`, else None (not ours).
+    """'current' if `hook` runs our `hook <client>`, 'outdated' if it does so with the project folder
+    on the module path (written before the safe flags existed), None if it is not ours.
 
     Shell-form strings (`command`, `bash`, `powershell`) are recognised too.
     """
@@ -113,27 +153,88 @@ def classify_hook(hook: Any, client: str, module: str) -> str | None:
         return None
     args = hook.get("args")
     exe = hook.get("command") if client == "claude" else hook.get("exec")
-    if isinstance(args, list) and _is_python(exe) and args[:4] == ["-m", module, "hook", client]:
-        return "current"
+    if isinstance(args, list) and _is_python(exe):
+        kind, rest = _classify_args(args, module)
+        if kind and rest[:2] == ["hook", client]:
+            return kind
     for key in ("command", "bash", "powershell"):
         val = hook.get(key)
-        if isinstance(val, str) and f"-m {module} hook {client}" in val:
-            return "current"
+        kind = _classify_text(val, module, f"hook {client}") if isinstance(val, str) else None
+        if kind:
+            return kind
     return None
 
 
-def modernize_hooks_map(hooks: Any, client: str, module: str) -> list[str]:
-    """On Windows, rewrite our Copilot exec/args entries in `hooks` (event -> entries) to `powershell`.
+def modernize_entry(hook: Any, client: str, module: str) -> bool:
+    """Rewrite our hook entry in place to the form written today. True if changed.
 
-    Returns the events changed. Other entries and fields are left alone.
+    Outdated entries get the running interpreter and the safe flags; on Windows, Copilot exec/args
+    entries become `powershell`. A hand-written wrapper around our command is left alone.
+    """
+    kind = classify_hook(hook, client, module)
+    if kind is None:
+        return False
+    exe_key = "command" if client == "claude" else "exec"
+    if isinstance(hook.get("args"), list) and isinstance(hook.get(exe_key), str):
+        if module not in hook["args"]:
+            return False
+        to_powershell = client == "copilot" and use_powershell()
+        if kind == "current" and not to_powershell:
+            return False
+        exe, args = exec_hook(module, client, *_classify_args(hook["args"], module)[1][2:])
+        if to_powershell:
+            del hook[exe_key], hook["args"]
+            hook["powershell"] = ps_command(exe, args)
+        else:
+            hook[exe_key], hook["args"] = exe, args
+        return True
+    changed = False
+    for key in ("command", "bash", "powershell"):
+        val = hook.get(key)
+        rest = _plain_rest(val, module, f"hook {client}") if isinstance(val, str) else None
+        if rest is not None:
+            exe, args = exec_hook(module, client, *rest)
+            hook[key] = ps_command(exe, args) if key == "powershell" else shell_join([exe, *args])
+            changed = True
+    return changed
+
+
+def modernize_hooks_map(hooks: Any, client: str, module: str) -> list[str]:
+    """Apply `modernize_entry` to every entry in `hooks` (event -> entries). Returns the events changed.
+
+    Claude Code nests entries in groups; Copilot lists them directly. Other entries are left alone.
     """
     changed: list[str] = []
-    if client != "copilot" or not isinstance(hooks, dict):
+    if not isinstance(hooks, dict):
         return changed
     for event, items in hooks.items():
-        if isinstance(items, list) and any(modernize_copilot_entry(h, module) for h in items):
+        entries = items if isinstance(items, list) else []
+        if client == "claude":
+            groups = [g["hooks"] for g in entries if isinstance(g, dict) and isinstance(g.get("hooks"), list)]
+            entries = [h for group in groups for h in group]
+        if any([modernize_entry(h, client, module) for h in entries]):
             changed.append(event)
     return changed
+
+
+def classify_statusline(status_line: Any, module: str) -> str | None:
+    """'current', 'outdated' or None (not ours) for a Claude Code `statusLine` setting."""
+    cmd = status_line.get("command") if isinstance(status_line, dict) else None
+    if not isinstance(cmd, str) or not cmd.strip().endswith(f"{module} statusline"):
+        return None
+    return _classify_text(cmd, module, "statusline")
+
+
+def modernize_statusline(settings: dict[str, Any], module: str) -> bool:
+    """Rewrite our outdated `statusLine` command in place. True if changed."""
+    status_line = settings.get("statusLine")
+    if classify_statusline(status_line, module) != "outdated":
+        return False
+    assert isinstance(status_line, dict)
+    if _plain_rest(status_line["command"], module, "statusline") != []:
+        return False
+    status_line["command"] = shell_join(module_argv(module, "statusline"))
+    return True
 
 
 _PS_EXE_RE = re.compile(r"^&\s+'((?:[^']|'')+)'")

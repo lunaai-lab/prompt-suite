@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config, ledger
+from .launcher import module_argv
 
 ANCHOR_NAME = "promptsuite-flightlog-anchors.jsonl"
 DEFAULT_NAMESPACE = "promptsuite-flightlog"
@@ -197,15 +198,13 @@ def ssh_keygen_available() -> bool:
 
 def _git_publish(repo: str, entry: dict[str, Any]) -> None:
     msg = f"flightlog anchor #{entry['seq']}"
-    cmd = [
-        sys.executable,
-        "-m",
+    cmd = module_argv(
         "promptsuite_flightlog.anchor_push",
         str(repo),
         ANCHOR_NAME,
         msg,
         str(config.errors_log_path()),
-    ]
+    )
     try:
         subprocess.Popen(
             cmd,

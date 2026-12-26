@@ -76,8 +76,9 @@ Wrappers for shells: `scripts/install.sh`, `scripts/install.ps1`, `scripts/insta
 
 ### Built for IT-managed clients
 
-- **No `.exe` files.** Tools have no console-script entry points. Hooks and commands run `<absolute python> -m promptsuite_<tool> ...`, which also works inside the Copilot CLI sandbox. Details: [PromptSuite Shield sandbox notes](tools/shield/README.md#copilot-cli-sandbox-hook-failed-0x80070002).
+- **No `.exe` files.** Tools have no console-script entry points. Hooks and commands run `<absolute python> -E -P -m promptsuite_<tool> ...`, which also works inside the Copilot CLI sandbox. Details: [PromptSuite Shield sandbox notes](tools/shield/README.md#copilot-cli-sandbox-hook-failed-0x80070002).
 - **Nothing to download or run beyond Python.** Standard library only, no `shell=True`, no `eval`/`exec`, no registry or native-library calls, and no background network access by default (only explicit opt-in commands such as `--github`, `--from https://...`, `telemetry anchor set --git`, or `compact ste on` perform network requests). CI fails if any disallowed construct appears ([guardrail tests](scripts/tests/test_managed_client.py)).
+- **Nothing runs from the open project.** `-E -P` (Python 3.11+) keep the open project folder and `PYTHONPATH` off the module path; Python 3.10 uses an equivalent ([details](SECURITY.md#how-hooks-start-python)).
 - **Everything installs into one interpreter**, so what IT approved (`python.exe`) is the only program that ever starts.
 
 ### Run any tool from chat: `/promptsuite`

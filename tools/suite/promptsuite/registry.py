@@ -9,11 +9,14 @@ import re
 import shutil
 import sqlite3
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 from . import paths
+from .launcher import classify_hook, localize, module_argv
+
+# Hooks written before the safe flags existed: a file in the open project could run (see launcher.py).
+OUTDATED_HOOKS = localize("outdated (unsafe; run `python -m promptsuite init --apply`)")
 
 ALL_TOOLS = ("telemetry", "compact", "library", "shield", "estimate", "flightlog")
 PYTHON_TOOLS = ("telemetry", "compact", "library", "shield", "estimate", "flightlog")
@@ -122,7 +125,7 @@ def resolve_tools(only: list[str] | None = None, skip: list[str] | None = None) 
 
 def tool_argv(tool: str) -> list[str]:
     """Argv prefix that runs a Python tool as a module (no console-script exe)."""
-    return [sys.executable, "-m", TOOL_META[tool]["wheel"]]
+    return module_argv(TOOL_META[tool]["wheel"])
 
 
 def tool_installed(tool: str) -> bool:
@@ -183,18 +186,20 @@ def _read_json_obj(path: Path) -> tuple[dict[str, Any] | None, str | None]:
     return (parsed, None)
 
 
-def _entry_matches(entry: Any, client: str, names: tuple[str, ...]) -> bool:
-    if not isinstance(entry, dict):
-        return False
-    args = entry.get("args")
-    modules = tuple(n.replace("-", "_") for n in names)
-    if isinstance(args, list) and any(args[:4] == ["-m", m, "hook", client] for m in modules):
-        return True  # exec form: <python> -m promptsuite_x hook <client>
-    for k in ("command", "bash", "powershell"):
-        val = entry.get(k)
-        if isinstance(val, str) and any(f"-m {m} hook {client}" in val for m in modules):
-            return True  # shell form, including `<abs python> -m promptsuite_x hook <client>`
-    return False
+def _entry_state(entries: list[Any], client: str, names: tuple[str, ...]) -> str | None:
+    """'outdated' if any of our entries runs without the safe flags, 'current' if ours are all fine, else None."""
+    modules = {n.replace("-", "_") for n in names}
+    kinds = {classify_hook(e, client, m) for e in entries for m in modules}
+    return "outdated" if "outdated" in kinds else ("current" if "current" in kinds else None)
+
+
+def _hook_state(states: list[str | None]) -> str:
+    present = sum(1 for s in states if s)
+    if "outdated" in states:
+        return OUTDATED_HOOKS
+    if present == 0:
+        return "not installed"
+    return "installed" if present == len(states) else f"partial ({present}/{len(states)})"
 
 
 def _claude_hook_status(events: tuple[str, ...], names: tuple[str, ...]) -> dict[str, str]:
@@ -205,28 +210,12 @@ def _claude_hook_status(events: tuple[str, ...], names: tuple[str, ...]) -> dict
     if not data or not isinstance(data.get("hooks"), dict):
         return {"path": str(settings_path), "status": "not installed"}
     hooks_map = data["hooks"]
-    present = 0
+    states = []
     for ev in events:
         blocks = hooks_map.get(ev)
-        if not isinstance(blocks, list):
-            continue
-        found = False
-        for block in blocks:
-            if not isinstance(block, dict):
-                continue
-            inner = block.get("hooks")
-            if isinstance(inner, list) and any(_entry_matches(h, "claude", names) for h in inner):
-                found = True
-                break
-        if found:
-            present += 1
-    if present == 0:
-        status = "not installed"
-    elif present == len(events):
-        status = "installed"
-    else:
-        status = f"partial ({present}/{len(events)})"
-    return {"path": str(settings_path), "status": status}
+        groups = [b.get("hooks") for b in blocks if isinstance(b, dict)] if isinstance(blocks, list) else []
+        states.append(_entry_state([h for g in groups if isinstance(g, list) for h in g], "claude", names))
+    return {"path": str(settings_path), "status": _hook_state(states)}
 
 
 def _copilot_hook_status(
@@ -239,18 +228,11 @@ def _copilot_hook_status(
     if not data or not isinstance(data.get("hooks"), dict):
         return {"path": str(hook_path), "status": "not installed"}
     hooks_map = data["hooks"]
-    present = 0
+    states = []
     for ev in events:
         items = hooks_map.get(ev)
-        if isinstance(items, list) and any(_entry_matches(h, "copilot", names) for h in items):
-            present += 1
-    if present == 0:
-        status = "not installed"
-    elif present == len(events):
-        status = "installed"
-    else:
-        status = f"partial ({present}/{len(events)})"
-    return {"path": str(hook_path), "status": status}
+        states.append(_entry_state(items if isinstance(items, list) else [], "copilot", names))
+    return {"path": str(hook_path), "status": _hook_state(states)}
 
 
 def inspect_telemetry() -> dict[str, Any]:

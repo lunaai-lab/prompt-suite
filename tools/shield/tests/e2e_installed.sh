@@ -26,7 +26,7 @@ import json, os, subprocess, sys
 fake_key = "AKIA" + "IOSFODNN7EXAMPLE"
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
 assert any(
-    h.get("args", [])[:2] == ["-m", "promptsuite_shield"]
+    "promptsuite_shield" in h.get("args", [])[2:4]
     for g in s["hooks"]["UserPromptSubmit"]
     for h in g.get("hooks", [])
 )
@@ -88,7 +88,7 @@ s = json.load(open(p))
 s["hooks"]["PreToolUse"].append({"hooks": [{"type": "command", "command": "echo mine"}]})
 json.dump(s, open(p, "w"))
 PY
-python -m promptsuite_shield uninstall | grep -q 'python -m pip uninstall promptsuite-shield'
+python -m promptsuite_shield uninstall | grep -q -- '-m pip uninstall promptsuite-shield'
 test ! -e "$HOME/.copilot/hooks/promptsuite_shield.json"
 python3 - <<'PY'
 import json, os

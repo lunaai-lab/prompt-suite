@@ -19,9 +19,9 @@ import hashlib
 import json
 import os
 import subprocess
-import sys
 
 from . import db, settings
+from .launcher import module_argv
 
 FIELDS = ("prompt_id", "session_id", "client", "kind", "username", "started_at", "prompt_sha256", "prompt_preview")
 GENESIS = "0" * 64
@@ -215,7 +215,7 @@ def write_anchor(conn, a=None, push=True):
 def _git_publish(repo, entry):
     """Commit and push in the background: a hook must stay fast. Failures go to errors.log."""
     msg = f"anchor #{entry['seq']}"
-    cmd = [sys.executable, "-m", "promptsuite_telemetry.anchor_push", str(repo), ANCHOR_NAME, msg, db.error_log_path()]
+    cmd = module_argv("promptsuite_telemetry.anchor_push", str(repo), ANCHOR_NAME, msg, db.error_log_path())
     try:
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,  # noqa: S603
                          start_new_session=not db.WINDOWS)

@@ -7,6 +7,7 @@ All notable changes to PromptSuite Telemetry (`promptsuite-telemetry`) are liste
 
 ### Security
 
+- Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them. The background anchor push starts the same way, and `init --apply` also rewrites our old `statusLine`. Change an MCP server entry by hand (see `docs/mcp.md`).
 - The MCP stdin reader refuses request lines over 1 MB with JSON-RPC error `-32600` and keeps serving.
 - `PROMPTSUITE_TELEMETRY_MCP_NO_PREVIEWS` (`1`, `true`, `yes` or `on`) makes `turn_summary` refuse `include_preview=true`.
 - Transcript paths from hook payloads are accepted only if they are regular `.jsonl` files (not symlinks) under the Claude config folder or the temp folder. Other paths are refused and logged to `errors.log`.

@@ -25,7 +25,7 @@ python3 - <<'PY'
 import json, os, subprocess, sys
 s = json.load(open(os.path.expanduser("~/.claude/settings.json")))
 h = s["hooks"]["PreToolUse"][0]["hooks"][0]
-assert os.path.isabs(h["command"]) and h["args"] == ["-m", "promptsuite_compact", "hook", "claude"], h
+assert os.path.isabs(h["command"]) and h["args"][0] in ("-E", "-I") and h["args"][-3:] == ["promptsuite_compact", "hook", "claude"], h
 payload = json.dumps({
     "hook_event_name": "PreToolUse",
     "tool_name": "Bash",
@@ -34,7 +34,7 @@ payload = json.dumps({
 })
 out = subprocess.check_output([sys.executable, "-m", "promptsuite_compact", "hook", "claude"], input=payload, text=True)
 resp = json.loads(out)
-assert resp["hookSpecificOutput"]["updatedInput"]["command"] .endswith("-m promptsuite_compact run -- pytest -q"), resp
+assert resp["hookSpecificOutput"]["updatedInput"]["command"] .endswith(" promptsuite_compact run -- pytest -q"), resp
 assert "permissionDecision" not in resp["hookSpecificOutput"], resp
 PY
 
@@ -71,7 +71,7 @@ s = json.load(open(p))
 s["hooks"]["PreToolUse"].append({"hooks": [{"type": "command", "command": "echo mine"}]})
 json.dump(s, open(p, "w"))
 PY
-python -m promptsuite_compact uninstall | grep -q 'python -m pip uninstall promptsuite-compact'
+python -m promptsuite_compact uninstall | grep -q -- '-m pip uninstall promptsuite-compact'
 test ! -e "$HOME/.copilot/hooks/promptsuite_compact.json"
 python3 - <<'PY'
 import json, os

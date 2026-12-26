@@ -31,7 +31,7 @@ python -m promptsuite init [--apply] [--claude] [--copilot] [--target user|proje
 
 - Dry-run by default. With `--apply`, runs `python -m promptsuite_telemetry init --apply`, `python -m promptsuite_compact init --apply`, `python -m promptsuite_shield init --apply`, `python -m promptsuite_estimate init --apply`, `python -m promptsuite_flightlog init --apply`, and `python -m promptsuite_library sync --apply`.
 - Also writes the `/promptsuite` skill to `~/.claude/skills/promptsuite/SKILL.md` and `~/.copilot/skills/promptsuite/SKILL.md` (only for the hosts selected by `--claude`/`--copilot`; both when neither is given). `uninstall` removes it again; a file without the "managed by promptsuite" marker is left alone.
-- Hooks are written as `<absolute python> -m promptsuite_<tool> hook <client>`.
+- Hooks are written as `<absolute python> -E -P -m promptsuite_<tool> hook <client>`, so nothing is imported from the open project ([Python 3.10 form](../../../SECURITY.md#how-hooks-start-python)). Hooks and status lines in the older `-m` form are rewritten; a hand-written wrapper around our command is reported by `doctor` but not changed.
 - Telemetry recording, Compact `PreToolUse` compaction, Shield hooks, Estimate hooks, and Flightlog hooks stay **off** after `init --apply`.
 
 ## `run` and the `/promptsuite` slash command
@@ -41,7 +41,7 @@ python -m promptsuite run <tool> [args...]     # tool: shield, compact, estimate
 python -m promptsuite run list                 # tools and examples
 ```
 
-`run` executes `<python> -m promptsuite_<tool> <args>` and passes through the exit code. It is what the `/promptsuite` skill calls, so no exe is involved and the interpreter path is absolute (it resolves inside the Copilot CLI sandbox).
+`run` executes `<python> -E -P -m promptsuite_<tool> <args>` and passes through the exit code. It is what the `/promptsuite` skill calls, so no exe is involved and the interpreter path is absolute (it resolves inside the Copilot CLI sandbox).
 
 <a id="promptsuite-slash-command"></a>
 
@@ -56,7 +56,7 @@ In Claude Code and Copilot CLI chat:
 | `/promptsuite` | `run list` |
 
 - Not available through `/promptsuite`: `suite install`, `upgrade`, `uninstall`, `control` (run them in a terminal). Arguments with shell characters are refused by the skill.
-- The skill is user-level and `disable-model-invocation`: only you can start it. Claude Code gets an `allowed-tools` rule for exactly `<python> -m promptsuite run`, so it runs without a prompt (not written when the Python path contains spaces).
+- The skill is user-level and `disable-model-invocation`: only you can start it. Claude Code gets an `allowed-tools` rule for exactly `<python> -E -P -m promptsuite run`, so it runs without a prompt (not written when the Python path contains spaces).
 - **Toggles run in your terminal.** `run` executes read-only commands (`status`, `doctor`, `stats`, `tail`, `flights`, `timeline`, `show`, `files`, `verify`, `verify-bundle`, `verify-disclosure`, `report` without `-o`, `config show`, `list`, ...). Anything that changes settings (`on`, `off`, `config ...`, `prune`, `ste on`, ...) is not run: it prints the exact command and exits with code 3. In Claude Code type `!` and paste it (it runs as you, outside the sandbox); in Copilot CLI use a terminal. Reason: Claude Code's sandbox blocks writes to `~/.local/share/promptsuite-*` (`Operation not permitted`), and auto mode refuses an agent switching guardrail tools on or off. Unknown commands count as changes.
 
 ## `on` & `off`

@@ -251,7 +251,7 @@ class TestCli(unittest.TestCase):
         self.assertEqual(rc, 0)
         rc, out, _ = self._run(["uninstall"])
         self.assertEqual(rc, 0)
-        self.assertIn("-m pip uninstall promptsuite-library", out)
+        self.assertIn(" pip uninstall promptsuite-library", out)
 
         with mock.patch("builtins.input", return_value="no"):
             rc, out, _ = self._run(["uninstall", "--purge"])

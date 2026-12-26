@@ -114,7 +114,7 @@ def _write_json(path: str, data: dict[str, Any]) -> str | None:
     return backup
 
 
-def _claude_has_event(settings: dict[str, Any], event: str) -> bool:
+def _claude_has_event(settings: dict[str, Any], event: str, *, current_only: bool = True) -> bool:
     groups = settings.get("hooks", {}).get(event, [])
     if not isinstance(groups, list):
         return False
@@ -122,7 +122,7 @@ def _claude_has_event(settings: dict[str, Any], event: str) -> bool:
         if not isinstance(group, dict):
             continue
         for h in group.get("hooks", []):
-            if _is_ours(h, "claude", current_only=True):
+            if _is_ours(h, "claude", current_only=current_only):
                 return True
     return False
 
@@ -172,7 +172,7 @@ def apply_claude(path: str | None = None) -> tuple[bool, list[str], str | None]:
         raise ApplyError(f"{target}: 'hooks' is not a JSON object")
     changed: list[str] = modernize_hooks_map(hooks, "claude", MODULE)
     for ev, desired_groups in CLAUDE_HOOKS["hooks"].items():
-        if _claude_has_event(settings, ev):
+        if _claude_has_event(settings, ev, current_only=False):
             if _upgrade_claude_event(settings, ev, desired_groups) and ev not in changed:
                 changed.append(ev)
             continue

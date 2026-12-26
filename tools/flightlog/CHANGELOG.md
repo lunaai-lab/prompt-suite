@@ -4,6 +4,7 @@
 
 ### Security
 
+- Hooks start Python with `-E -P` (an equivalent on 3.10), so nothing is imported from the open project. `init --apply` rewrites old hooks and `doctor` reports them. The background anchor push starts the same way.
 - Workspace hashing is confined to the repository root (or the working folder outside a repository). Paths that resolve outside it, including through symlinks, are recorded as `outside_workspace` with no size, existence or hash.
 - Transcript tailing reads at most 4 MB per pass and only whole lines. A single line larger than that is skipped.
 - The ledger database and its WAL and SHM files are created as 0600 on POSIX.

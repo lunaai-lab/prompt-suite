@@ -6,6 +6,7 @@ All notable changes to `tools/suite/` are documented here under the unified Prom
 
 ### Security
 
+- Tool commands, `/promptsuite`, pip calls and Mission Control jobs start Python with `-E -P`, so nothing is imported from the current folder. `status` and `doctor` report hooks in the old form as outdated.
 - Remote HTTPS installs pin each connection to a validated public IP (IPv4 and IPv6 literals and DNS names), and fall back to the next validated IP when one fails. Non-public answers are refused.
 - Remote bundles must contain wheels. `.tar.gz` source distributions are accepted only from local folders.
 - Warnings on stderr when `PROMPTSUITE_REPO` selects a non-default release repository, and when a download's `SHA256SUMS` comes from the archive's own host without `--sha256`.

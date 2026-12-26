@@ -11,7 +11,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from _cross import FAKE_SECRET, HOOK_TOOLS, CrossToolCase
+from _cross import FAKE_SECRET, HOOK_TOOLS, CrossToolCase, tools_python
 
 
 def db_count(path: Path, table: str) -> int:
@@ -128,7 +128,7 @@ class TestPromptChain(CrossToolCase):
             return {t: (json.loads(r.stdout) if r.stdout.strip() else None) for t, r in res.items()}
 
         safe = pre("ls")
-        self.assertIn("-m promptsuite_compact run", json.dumps(safe["compact"]))
+        self.assertIn(" promptsuite_compact run", json.dumps(safe["compact"]))
         self.assertIsNone(safe["shield"])
         risky = pre("rm -rf /")
         hso = risky["shield"]["hookSpecificOutput"]  # type: ignore[index]
@@ -242,13 +242,16 @@ class TestMissionControlRealCli(CrossToolCase):
 
     def setUp(self) -> None:
         super().setUp()
-        # Tools run as `python -m promptsuite_<tool>`; the suite finds them with an import check,
-        # which cannot see the child processes' PYTHONPATH, so report them as installed.
+        # The suite finds tools with an import check in this process, which cannot see the test
+        # venv, so report them as installed and start jobs with the venv's interpreter.
         from unittest import mock
 
-        patcher = mock.patch("promptsuite.registry.tool_installed", return_value=True)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for patcher in (
+            mock.patch("promptsuite.registry.tool_installed", return_value=True),
+            mock.patch("sys.executable", tools_python()),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def run_job(self, action: str, params: dict[str, object]) -> dict[str, object]:
         import os
